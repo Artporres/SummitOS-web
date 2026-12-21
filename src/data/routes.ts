@@ -1705,7 +1705,7 @@ export const routes: TrekRoute[] = [
     maxAltitude: 4350,
     totalDistance: 165,
     elevationGain: 6100,
-    durationDays: 10,
+    durationDays: 11,
     physicalDifficulty: 4,
     technicalDifficulty: 3,
     type: 'alpine',
