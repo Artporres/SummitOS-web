@@ -15,7 +15,7 @@ export default function App() {
 
   return (
     <HashRouter>
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
           <Routes>
             <Route path="/" element={<Navigate to="/atlas" replace />} />
