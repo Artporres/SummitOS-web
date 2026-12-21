@@ -214,7 +214,7 @@ function ElevationBarChart({ profile }: { profile: Array<[number, number]> }) {
         <text x={PAD_LEFT + 18} y={toY(startAlt) - 9} fontSize="8" fill={Colors.text_primary} textAnchor="middle" fontWeight="700" fontFamily="var(--font-display)">
           {startAlt.toLocaleString()}m
         </text>
-        <text x={PAD_LEFT - 2} y={toY(startAlt) - 24} fontSize="7" fill={Colors.text_secondary} textAnchor="start" fontWeight="600" textTransform="uppercase">START</text>
+        <text x={PAD_LEFT - 2} y={toY(startAlt) - 24} fontSize="7" fill={Colors.text_secondary} textAnchor="start" fontWeight="600">START</text>
       </g>
 
       <g>
@@ -222,7 +222,7 @@ function ElevationBarChart({ profile }: { profile: Array<[number, number]> }) {
         <text x={toX(xs[peakIdx]) + 20} y={toY(maxAlt) - 9} fontSize="8" fill={Colors.text_primary} textAnchor="middle" fontWeight="700" fontFamily="var(--font-display)">
           {maxAlt.toLocaleString()}m
         </text>
-        <text x={toX(xs[peakIdx]) - 2} y={toY(maxAlt) - 24} fontSize="7" fill={Colors.text_secondary} textAnchor="start" fontWeight="600" textTransform="uppercase">MAX</text>
+        <text x={toX(xs[peakIdx]) - 2} y={toY(maxAlt) - 24} fontSize="7" fill={Colors.text_secondary} textAnchor="start" fontWeight="600">MAX</text>
       </g>
     </svg>
   );
