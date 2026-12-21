@@ -3,5 +3,5 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
-  base: '/SummitOS/',
+  base: '/SummitOS-web/',
 })
