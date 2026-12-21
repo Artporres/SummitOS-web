@@ -137,11 +137,11 @@ function ElevationBarChart({ profile }: { profile: Array<[number, number]> }) {
   if (profile.length < 2) return null;
 
   const W = 320;
-  const H = 160;
-  const PAD_LEFT = 50;
-  const PAD_RIGHT = 10;
-  const PAD_TOP = 24;
-  const PAD_BOTTOM = 28;
+  const H = 180;
+  const PAD_LEFT = 48;
+  const PAD_RIGHT = 12;
+  const PAD_TOP = 30;
+  const PAD_BOTTOM = 24;
   const plotW = W - PAD_LEFT - PAD_RIGHT;
   const plotH = H - PAD_TOP - PAD_BOTTOM;
 
@@ -149,81 +149,92 @@ function ElevationBarChart({ profile }: { profile: Array<[number, number]> }) {
   const ys = profile.map(p => p[1]);
   const xMin = Math.min(...xs);
   const xMax = Math.max(...xs);
-  const yMin = Math.min(...ys) - 50;
-  const yMax = Math.max(...ys) + 100;
+  const minAlt = Math.min(...ys);
+  const maxAlt = Math.max(...ys);
+  const yMin = minAlt - (maxAlt - minAlt) * 0.1 - 20;
+  const yMax = maxAlt + (maxAlt - minAlt) * 0.15 + 20;
   const xRange = xMax - xMin || 1;
   const yRange = yMax - yMin || 1;
 
-  const peakIdx = ys.indexOf(Math.max(...ys));
+  const peakIdx = ys.indexOf(maxAlt);
+  const startAlt = ys[0];
+  const endAlt = ys[ys.length - 1];
 
   const toX = (v: number) => PAD_LEFT + ((v - xMin) / xRange) * plotW;
   const toY = (v: number) => PAD_TOP + plotH - ((v - yMin) / yRange) * plotH;
 
-  const barCount = Math.min(profile.length, 20);
-  const step = Math.max(1, Math.floor(profile.length / barCount));
-  const bars: Array<{ x: number; y: number; h: number; alt: number; dist: number; isPeak: boolean }> = [];
-  const barW = (plotW / barCount) * 0.7;
+  const linePath = profile.map((p, i) =>
+    `${i === 0 ? 'M' : 'L'}${toX(p[0]).toFixed(1)},${toY(p[1]).toFixed(1)}`
+  ).join(' ');
 
-  for (let i = 0; i < profile.length; i += step) {
-    const [dist, alt] = profile[i];
-    const bx = toX(dist) - barW / 2;
-    const by = toY(alt);
-    const bh = PAD_TOP + plotH - by;
-    bars.push({ x: bx, y: by, h: bh, alt, dist, isPeak: i === peakIdx || Math.abs(i - peakIdx) < step });
-  }
+  const baseY = PAD_TOP + plotH;
+  const areaPath = `${linePath} L${toX(xs[xs.length - 1]).toFixed(1)},${baseY} L${toX(xs[0]).toFixed(1)},${baseY} Z`;
 
-  const startAlt = ys[0];
-  const maxAlt = Math.max(...ys);
+  const gridLines = 3;
+  const gridYs = Array.from({ length: gridLines }, (_, i) =>
+    yMin + ((yMax - yMin) / (gridLines + 1)) * (i + 1)
+  );
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 140, display: 'block' }}>
-      {/* Y-axis labels */}
-      <text x={PAD_LEFT - 6} y={PAD_TOP + 4} fontSize="9" fill={Colors.text_secondary} textAnchor="end" fontFamily="var(--font-display)" fontWeight="600">
-        {maxAlt.toLocaleString()}m
-      </text>
-      <text x={PAD_LEFT - 6} y={PAD_TOP + plotH + 4} fontSize="9" fill={Colors.text_secondary} textAnchor="end" fontFamily="var(--font-display)" fontWeight="600">
-        {Math.round(yMin + 50).toLocaleString()}m
-      </text>
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 160, display: 'block' }}>
+      <defs>
+        <linearGradient id="elAreaFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={Colors.primary} stopOpacity="0.35" />
+          <stop offset="70%" stopColor={Colors.primary} stopOpacity="0.08" />
+          <stop offset="100%" stopColor={Colors.primary} stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
 
-      {/* Bars */}
-      {bars.map((b, i) => (
-        <rect key={i} x={b.x} y={b.y} width={barW} height={Math.max(1, b.h)} rx={2}
-          fill={b.isPeak ? Colors.tertiary_container : Colors.primary_container} opacity={b.isPeak ? 1 : 0.6} />
+      {/* Grid lines */}
+      {gridYs.map((gv, i) => (
+        <g key={i}>
+          <line x1={PAD_LEFT} y1={toY(gv)} x2={PAD_LEFT + plotW} y2={toY(gv)}
+            stroke={Colors.outline_variant} strokeWidth="0.5" strokeDasharray="3,3" opacity="0.4" />
+          <text x={PAD_LEFT - 6} y={toY(gv) + 3} fontSize="8" fill={Colors.text_secondary} textAnchor="end">
+            {Math.round(gv).toLocaleString()}
+          </text>
+        </g>
       ))}
 
-      {/* Peak label */}
-      {bars.map((b, i) => b.isPeak ? (
-        <g key={`peak-${i}`}>
-          <rect x={b.x - 4} y={b.y - 18} width={barW + 8} height={14} rx={3} fill={Colors.tertiary_container} />
-          <text x={b.x + barW / 2} y={b.y - 8} fontSize="8" fill={Colors.on_primary} textAnchor="middle" fontWeight="700">Peak</text>
-        </g>
-      ) : null)}
+      {/* Area fill */}
+      <path d={areaPath} fill="url(#elAreaFill)" />
+
+      {/* Profile line */}
+      <path d={linePath} fill="none" stroke={Colors.primary} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+
+      {/* Start point */}
+      <circle cx={toX(xs[0])} cy={toY(startAlt)} r="3.5" fill={Colors.surface} stroke={Colors.primary} strokeWidth="2" />
+      <text x={toX(xs[0]) + 8} y={toY(startAlt) - 8} fontSize="8" fill={Colors.text_secondary} fontWeight="600">
+        START
+      </text>
+      <text x={toX(xs[0]) + 8} y={toY(startAlt) + 2} fontSize="9" fill={Colors.text_primary} fontWeight="700" fontFamily="var(--font-display)">
+        {startAlt.toLocaleString()}m
+      </text>
+
+      {/* Peak point */}
+      <circle cx={toX(xs[peakIdx])} cy={toY(maxAlt)} r="4" fill={Colors.tertiary_container} stroke={Colors.surface} strokeWidth="2" />
+      <rect x={toX(xs[peakIdx]) - 20} y={toY(maxAlt) - 22} width={40} height={16} rx={4} fill={Colors.tertiary_container} />
+      <text x={toX(xs[peakIdx])} y={toY(maxAlt) - 11} fontSize="8" fill={Colors.on_primary} textAnchor="middle" fontWeight="700">
+        {maxAlt.toLocaleString()}m
+      </text>
+
+      {/* End point */}
+      <circle cx={toX(xs[xs.length - 1])} cy={toY(endAlt)} r="3.5" fill={Colors.surface} stroke={Colors.secondary} strokeWidth="2" />
+      <text x={toX(xs[xs.length - 1]) - 8} y={toY(endAlt) - 8} fontSize="8" fill={Colors.text_secondary} textAnchor="end" fontWeight="600">
+        END
+      </text>
+      <text x={toX(xs[xs.length - 1]) - 8} y={toY(endAlt) + 2} fontSize="9" fill={Colors.text_primary} textAnchor="end" fontWeight="700" fontFamily="var(--font-display)">
+        {endAlt.toLocaleString()}m
+      </text>
 
       {/* X-axis labels */}
-      <text x={PAD_LEFT} y={H - 6} fontSize="9" fill={Colors.text_secondary} textAnchor="start">0 KM</text>
-      <text x={PAD_LEFT + plotW / 2} y={H - 6} fontSize="9" fill={Colors.text_secondary} textAnchor="middle">
+      <text x={PAD_LEFT} y={H - 4} fontSize="8" fill={Colors.text_secondary} textAnchor="start">0 KM</text>
+      <text x={PAD_LEFT + plotW / 2} y={H - 4} fontSize="8" fill={Colors.text_secondary} textAnchor="middle">
         {(xMax / 2).toFixed(1)} KM
       </text>
-      <text x={PAD_LEFT + plotW} y={H - 6} fontSize="9" fill={Colors.text_secondary} textAnchor="end">
+      <text x={PAD_LEFT + plotW} y={H - 4} fontSize="8" fill={Colors.text_secondary} textAnchor="end">
         {xMax.toFixed(1)} KM
       </text>
-
-      {/* Start/Max labels */}
-      <g>
-        <rect x={PAD_LEFT - 2} y={toY(startAlt) - 20} width={40} height={16} rx={4} fill={Colors.surface_subtle} />
-        <text x={PAD_LEFT + 18} y={toY(startAlt) - 9} fontSize="8" fill={Colors.text_primary} textAnchor="middle" fontWeight="700" fontFamily="var(--font-display)">
-          {startAlt.toLocaleString()}m
-        </text>
-        <text x={PAD_LEFT - 2} y={toY(startAlt) - 24} fontSize="7" fill={Colors.text_secondary} textAnchor="start" fontWeight="600">START</text>
-      </g>
-
-      <g>
-        <rect x={toX(xs[peakIdx]) - 2} y={toY(maxAlt) - 20} width={44} height={16} rx={4} fill={Colors.surface_subtle} />
-        <text x={toX(xs[peakIdx]) + 20} y={toY(maxAlt) - 9} fontSize="8" fill={Colors.text_primary} textAnchor="middle" fontWeight="700" fontFamily="var(--font-display)">
-          {maxAlt.toLocaleString()}m
-        </text>
-        <text x={toX(xs[peakIdx]) - 2} y={toY(maxAlt) - 24} fontSize="7" fill={Colors.text_secondary} textAnchor="start" fontWeight="600">MAX</text>
-      </g>
     </svg>
   );
 }

@@ -112,8 +112,8 @@ export default function TrekBriefScreen() {
       {/* START TREK CTA */}
       <div style={styles.ctaWrap}>
         <button onClick={() => navigate(`/route/${trek.id}/stages`)} style={styles.startBtn}>
-          <span className="material-symbols-outlined" style={{ fontSize: 20, fontVariationSettings: "'FILL' 1" }}>navigation</span>
-          START TREK
+          <span className="material-symbols-outlined" style={{ fontSize: 20 }}>altitude</span>
+          VER ETAPAS
         </button>
       </div>
     </div>
