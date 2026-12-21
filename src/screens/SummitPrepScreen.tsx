@@ -81,7 +81,7 @@ export default function SummitPrepScreen() {
                     </span>
                   </div>
                 </div>
-                <span style={{ color: Colors.textDim, fontSize: 18 }}>›</span>
+                <span style={{ color: Colors.text_secondary, fontSize: 18 }}>›</span>
               </button>
             ))}
           </div>
@@ -98,11 +98,11 @@ export default function SummitPrepScreen() {
           <div style={styles.heroTitle}>{selectedRoute.name}</div>
         </div>
         <div style={styles.emptySection}>
-          <div style={{ fontSize: 48 }}>🏔</div>
+          <span className="material-symbols-outlined" style={{ fontSize: 48, color: Colors.text_secondary }}>landscape</span>
           <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700 }}>
             Sin perfil de montana
           </div>
-          <div style={{ color: Colors.on_surface_variant, textAlign: 'center', lineHeight: 1.5 }}>
+          <div style={{ color: Colors.text_secondary, textAlign: 'center', lineHeight: 1.5 }}>
             Completa tu perfil fisico para ver tu preparacion para esta ruta.
           </div>
           <button onClick={() => navigate('/profile/edit')} style={styles.ctaBtn}>
@@ -128,7 +128,7 @@ export default function SummitPrepScreen() {
         <div style={styles.heroLabel}>SUMMIT PREP</div>
         <div style={styles.heroTitle}>{selectedRoute.name}</div>
         <div style={styles.heroSub}>
-          ⛰ {selectedRoute.maxAltitude.toLocaleString()} m · {Difficulty.label(selectedRoute.physicalDifficulty)}
+          {selectedRoute.maxAltitude.toLocaleString()} m · {Difficulty.label(selectedRoute.physicalDifficulty)}
         </div>
       </div>
 
@@ -158,7 +158,7 @@ export default function SummitPrepScreen() {
               <span style={{ fontSize: 42, fontFamily: 'var(--font-display)', fontWeight: 700, color: rColor }}>
                 {sub.finalScore}
               </span>
-              <span style={{ fontSize: 14, color: Colors.on_surface_variant }}>/100</span>
+              <span style={{ fontSize: 14, color: Colors.text_secondary }}>/100</span>
             </div>
           </div>
           <div style={{ fontSize: 18, fontFamily: 'var(--font-display)', color: rColor }}>
@@ -169,16 +169,16 @@ export default function SummitPrepScreen() {
         {/* Sub-scores */}
         <SectionTitle>Analisis por area</SectionTitle>
         <div style={styles.card}>
-          <SubScoreBar icon="🫀" label="Resistencia" score={sub.subScores.endurance} weight={sub.weights.endurance} />
-          <SubScoreBar icon="💪" label="Fuerza" score={sub.subScores.strength} weight={sub.weights.strength} />
-          <SubScoreBar icon="⛰" label="Altitud" score={sub.subScores.altitude} weight={sub.weights.altitude} />
+          <SubScoreBar label="Resistencia" score={sub.subScores.endurance} weight={sub.weights.endurance} />
+          <SubScoreBar label="Fuerza" score={sub.subScores.strength} weight={sub.weights.strength} />
+          <SubScoreBar label="Altitud" score={sub.subScores.altitude} weight={sub.weights.altitude} />
         </div>
 
         {/* Diagnosis */}
         <SectionTitle>Diagnostico</SectionTitle>
         <div style={{ ...styles.card, flexDirection: 'row', gap: 12, alignItems: 'flex-start', background: `${rColor}08` }}>
-          <span style={{ fontSize: 16 }}>🔍</span>
-          <span style={{ flex: 1, fontSize: 14, color: Colors.on_surface_variant, lineHeight: 1.5 }}>
+          <span className="material-symbols-outlined" style={{ fontSize: 18, color: rColor, marginTop: 1 }}>search</span>
+          <span style={{ flex: 1, fontSize: 14, color: Colors.text_secondary, lineHeight: 1.5 }}>
             {sub.diagnosis}
           </span>
         </div>
@@ -192,7 +192,7 @@ export default function SummitPrepScreen() {
                 width: 6, height: 6, borderRadius: 3, marginTop: 7, flexShrink: 0,
                 background: rColor,
               }} />
-              <span style={{ fontSize: 14, color: Colors.on_surface_variant, lineHeight: 1.5, flex: 1 }}>
+              <span style={{ fontSize: 14, color: Colors.text_secondary, lineHeight: 1.5, flex: 1 }}>
                 {risk}
               </span>
             </div>
@@ -215,22 +215,21 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
     <div style={{
       fontSize: 16, fontFamily: 'var(--font-display)', fontWeight: 700,
-      color: Colors.on_background, margin: '20px 0 8px',
+      color: Colors.text_primary, margin: '20px 0 8px',
     }}>
       {children}
     </div>
   );
 }
 
-function SubScoreBar({ icon, label, score, weight }: {
-  icon: string; label: string; score: number; weight: number;
+function SubScoreBar({ label, score, weight }: {
+  label: string; score: number; weight: number;
 }) {
   const color = score >= 70 ? Colors.success : score >= 45 ? Colors.warning : Colors.danger;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 0' }}>
-      <span style={{ fontSize: 16 }}>{icon}</span>
-      <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{label}</span>
-      <span style={{ fontSize: 11, color: Colors.textDim }}>{Math.round(weight * 100)}%</span>
+      <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: Colors.text_primary }}>{label}</span>
+      <span style={{ fontSize: 11, color: Colors.text_secondary }}>{Math.round(weight * 100)}%</span>
       <div style={{
         background: `${color}12`, borderRadius: 8, padding: '4px 10px', minWidth: 42,
         textAlign: 'center', fontSize: 16, fontFamily: 'var(--font-display)', color,
@@ -253,21 +252,21 @@ function WeekCard({ block }: { block: { weekRange: string; phase: string; emoji:
           background: `${phaseColor}20`, color: phaseColor, borderRadius: 8,
           padding: '4px 10px', fontSize: 13, fontFamily: 'var(--font-display)',
         }}>
-          {block.emoji} {block.phase}
+          {block.phase}
         </span>
-        <span style={{ flex: 1, fontSize: 13, color: Colors.on_surface_variant }}>{block.weekRange}</span>
-        <span style={{ fontSize: 11, color: Colors.textDim }}>{expanded ? '▲' : '▼'}</span>
+        <span style={{ flex: 1, fontSize: 13, color: Colors.text_secondary }}>{block.weekRange}</span>
+        <span style={{ fontSize: 11, color: Colors.text_secondary }}>{expanded ? '▲' : '▼'}</span>
       </div>
       {expanded && (
         <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <DetailRow icon="💪" label="Fuerza" value={block.fuerza} />
-          <DetailRow icon="🫀" label="Cardio" value={block.cardio} />
-          <DetailRow icon="⛰" label="Desnivel" value={block.desnivel} />
+          <DetailRow label="Fuerza" value={block.fuerza} />
+          <DetailRow label="Cardio" value={block.cardio} />
+          <DetailRow label="Desnivel" value={block.desnivel} />
           <div style={{
-            background: `${Colors.primary}10`, borderRadius: 8, padding: 10,
-            fontSize: 12, color: Colors.on_surface_variant, lineHeight: 1.4,
+            background: Colors.surface_subtle, borderRadius: 8, padding: 10,
+            fontSize: 12, color: Colors.text_secondary, lineHeight: 1.4,
           }}>
-            💡 {block.nota}
+            {block.nota}
           </div>
         </div>
       )}
@@ -275,23 +274,22 @@ function WeekCard({ block }: { block: { weekRange: string; phase: string; emoji:
   );
 }
 
-function DetailRow({ icon, label, value }: { icon: string; label: string; value: string }) {
+function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-      <span style={{ fontSize: 16, marginTop: 1 }}>{icon}</span>
       <div style={{ flex: 1 }}>
         <div style={{
-          fontSize: 11, color: Colors.on_surface_variant, fontWeight: 600,
-          textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: 2,
+          fontSize: 10, color: Colors.text_secondary, fontWeight: 700,
+          textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 2,
         }}>{label}</div>
-        <div style={{ fontSize: 12, color: Colors.on_background, lineHeight: 1.5 }}>{value}</div>
+        <div style={{ fontSize: 13, color: Colors.text_primary, lineHeight: 1.5 }}>{value}</div>
       </div>
     </div>
   );
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: { height: '100%', display: 'flex', flexDirection: 'column', background: Colors.surface, overflow: 'hidden' },
+  page: { height: '100%', display: 'flex', flexDirection: 'column', background: Colors.canvas, overflow: 'hidden' },
   hero: {
     background: `linear-gradient(180deg, #061b0e 0%, #041208 50%, #061b0e 100%)`,
     padding: '24px 20px 20px',
@@ -300,7 +298,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   heroLabel: {
     fontSize: 11, fontWeight: 700, color: Colors.tertiary_container,
-    letterSpacing: '1.5px', marginBottom: 6,
+    letterSpacing: '0.12em', marginBottom: 6, textTransform: 'uppercase',
   },
   heroTitle: {
     fontSize: 24, fontFamily: 'var(--font-display)', fontWeight: 800,
@@ -310,26 +308,26 @@ const styles: Record<string, React.CSSProperties> = {
   content: { flex: 1, overflowY: 'auto', padding: '0 16px' },
   searchSection: { flex: 1, overflowY: 'auto', padding: '12px 16px' },
   searchInput: {
-    width: '100%', padding: '14px 16px', borderRadius: 10, border: 'none',
-    background: Colors.surface_container_lowest, fontSize: 14,
-    color: Colors.on_background, outline: 'none', marginBottom: 12,
+    width: '100%', padding: '14px 16px', borderRadius: 12, border: `1px solid ${Colors.border}`,
+    background: Colors.surface, fontSize: 14,
+    color: Colors.text_primary, outline: 'none', marginBottom: 12,
   },
   routeList: { display: 'flex', flexDirection: 'column', gap: 6 },
   routeCard: {
     display: 'flex', alignItems: 'center', gap: 12, padding: 14,
-    background: Colors.surface_container_lowest, borderRadius: 10,
-    border: 'none', cursor: 'pointer', textAlign: 'left', width: '100%',
+    background: Colors.surface, borderRadius: 16, border: `1px solid ${Colors.border}`,
+    cursor: 'pointer', textAlign: 'left', width: '100%',
   },
-  routeName: { fontSize: 14, fontWeight: 700, color: Colors.on_background, marginBottom: 2 },
-  routeMeta: { fontSize: 12, color: Colors.on_surface_variant, marginBottom: 4 },
+  routeName: { fontSize: 14, fontWeight: 700, color: Colors.text_primary, marginBottom: 2 },
+  routeMeta: { fontSize: 12, color: Colors.text_secondary, marginBottom: 4 },
   routeStats: { display: 'flex', gap: 8, fontSize: 12, color: Colors.secondary },
   emptySection: {
     flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center',
     justifyContent: 'center', gap: 14, padding: 32,
   },
   ctaBtn: {
-    marginTop: 8, background: Colors.primary, color: Colors.on_primary,
-    border: 'none', borderRadius: 8, padding: '14px 32px',
+    marginTop: 8, background: Colors.tertiary_container, color: Colors.on_primary,
+    border: 'none', borderRadius: 12, padding: '14px 32px',
     fontSize: 14, fontWeight: 700, cursor: 'pointer',
   },
   backLink: {
@@ -338,7 +336,7 @@ const styles: Record<string, React.CSSProperties> = {
     textDecoration: 'underline', textDecorationColor: Colors.outline,
   },
   card: {
-    background: Colors.surface_container_lowest, borderRadius: 12,
-    padding: 14, marginBottom: 4,
+    background: Colors.surface, borderRadius: 16, border: `1px solid ${Colors.border}`,
+    padding: 14, marginBottom: 4, display: 'flex', flexDirection: 'column',
   },
 };

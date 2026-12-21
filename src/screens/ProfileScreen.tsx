@@ -108,7 +108,7 @@ export default function ProfileScreen() {
         ) : (
           <div style={styles.createSection}>
             <div style={styles.createCard}>
-              <div style={{ fontSize: 48 }}>🏔</div>
+              <span className="material-symbols-outlined" style={{ fontSize: 48, color: Colors.text_secondary }}>landscape</span>
               <div style={{ fontSize: 18, fontFamily: 'var(--font-display)', fontWeight: 700, textAlign: 'center' }}>
                 Configura tu perfil
               </div>
@@ -179,7 +179,7 @@ function ActivitySection({ completedRoutes, favoriteRoutes, onRoutePress }: {
                   {route.country} · {route.totalDistance} km
                 </div>
               </div>
-              <span style={{ color: Colors.textDim }}>→</span>
+              <span style={{ color: Colors.text_secondary }}>→</span>
             </button>
           ))
         )}
@@ -222,7 +222,7 @@ const styles: Record<string, React.CSSProperties> = {
   content: { flex: 1, overflowY: 'auto', padding: '0 16px' },
   sectionTitle: {
     fontSize: 16, fontWeight: 700, fontFamily: 'var(--font-body)',
-    color: Colors.on_background, marginBottom: 10,
+    color: Colors.text_primary, marginBottom: 10,
   },
   segmented: {
     display: 'flex', background: Colors.surface_container, borderRadius: 10, padding: 3,
@@ -237,7 +237,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   routeItem: {
     display: 'flex', alignItems: 'center', gap: 12, padding: 14,
-    background: Colors.surface_container_lowest, borderRadius: 10,
+    background: Colors.surface, borderRadius: 10,
     border: 'none', cursor: 'pointer', width: '100%', textAlign: 'left',
     marginBottom: 6,
   },
@@ -249,23 +249,23 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8,
   },
   statCard: {
-    background: Colors.surface_container_lowest, borderRadius: 12, padding: 16,
+    background: Colors.surface, borderRadius: 12, padding: 16,
   },
   statLabel: {
     fontSize: 11, fontWeight: 600, color: Colors.on_surface_variant,
     textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6,
   },
   statValue: {
-    fontSize: 16, fontWeight: 700, color: Colors.on_background,
+    fontSize: 16, fontWeight: 700, color: Colors.text_primary,
   },
   editBtn: {
     width: '100%', padding: '14px 0', marginTop: 12, borderRadius: 8,
-    border: `1px solid rgba(195,200,195,0.15)`, background: Colors.surface_container_lowest,
+    border: `1px solid rgba(195,200,195,0.15)`, background: Colors.surface,
     color: Colors.primary, fontSize: 14, fontWeight: 600, cursor: 'pointer',
   },
   createSection: { marginTop: 24 },
   createCard: {
-    background: Colors.surface_container_lowest, borderRadius: 12,
+    background: Colors.surface, borderRadius: 12,
     padding: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12,
   },
   ctaBtn: {

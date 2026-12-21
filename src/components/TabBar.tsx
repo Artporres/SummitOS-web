@@ -1,19 +1,16 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Colors } from '../theme/colors';
 
 const TABS = [
-  { path: '/atlas', label: 'ATLAS', icon: '🧭' },
-  { path: '/prep', label: 'PREP', icon: '📈' },
-  { path: '/profile', label: 'PROFILE', icon: '👤' },
+  { path: '/atlas', label: 'ATLAS', icon: 'explore' },
+  { path: '/prep', label: 'PREP', icon: 'architecture' },
+  { path: '/profile', label: 'PROFILE', icon: 'person_pin' },
 ] as const;
 
 export function TabBar() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isRouteDetail = location.pathname.startsWith('/route/');
-
-  if (isRouteDetail) return null;
+  if (location.pathname.startsWith('/route/')) return null;
 
   return (
     <nav style={styles.bar}>
@@ -28,10 +25,15 @@ export function TabBar() {
               ...(active ? styles.tabActive : {}),
             }}
           >
-            <span style={styles.icon}>{tab.icon}</span>
+            <span
+              className="material-symbols-outlined"
+              style={{ fontSize: 20, color: active ? '#E1753D' : 'rgba(168,162,158,0.6)' }}
+            >
+              {tab.icon}
+            </span>
             <span style={{
               ...styles.label,
-              color: active ? Colors.on_primary : 'rgba(255,255,255,0.45)',
+              color: active ? '#E1753D' : 'rgba(168,162,158,0.6)',
             }}>
               {tab.label}
             </span>
@@ -45,35 +47,37 @@ export function TabBar() {
 const styles: Record<string, React.CSSProperties> = {
   bar: {
     display: 'flex',
-    backgroundColor: Colors.primary,
-    padding: '4px 0',
-    paddingBottom: 'env(safe-area-inset-bottom, 4px)',
-    borderTop: 'none',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    backgroundColor: 'rgba(6,27,14,0.92)',
+    backdropFilter: 'blur(24px)',
+    WebkitBackdropFilter: 'blur(24px)',
+    padding: '6px 16px',
+    paddingBottom: 'env(safe-area-inset-bottom, 6px)',
     flexShrink: 0,
   },
   tab: {
-    flex: 1,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: 1,
-    padding: '5px 0',
+    justifyContent: 'center',
+    gap: 2,
+    padding: '6px 16px',
     border: 'none',
     background: 'transparent',
     cursor: 'pointer',
+    borderRadius: 12,
+    transition: 'all 150ms ease-in-out',
   },
   tabActive: {
-    background: 'rgba(255,255,255,0.12)',
-    borderRadius: 6,
-    margin: '0 4px',
-  },
-  icon: {
-    fontSize: 16,
+    background: 'rgba(255,255,255,0.05)',
   },
   label: {
-    fontSize: 9,
+    fontSize: 10,
     fontFamily: 'var(--font-body)',
     fontWeight: 700,
-    letterSpacing: '1.2px',
+    textTransform: 'uppercase' as const,
+    letterSpacing: '0.03em',
+    marginTop: 1,
   },
 };

@@ -227,25 +227,25 @@ const styles: Record<string, React.CSSProperties> = {
   },
   content: { flex: 1, overflowY: 'auto', padding: '12px 16px' },
   sectionTitle: {
-    fontSize: 14, fontWeight: 700, color: Colors.on_background,
+    fontSize: 14, fontWeight: 700, color: Colors.text_primary,
     marginBottom: 8, marginTop: 16, fontFamily: 'var(--font-display)',
   },
   fieldRow: {
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-    padding: '14px 16px', background: Colors.surface_container_lowest,
+    padding: '14px 16px', background: Colors.surface,
     borderRadius: 10, marginBottom: 6,
   },
   fieldLabel: {
-    fontSize: 14, color: Colors.on_background, flex: 1,
+    fontSize: 14, color: Colors.text_primary, flex: 1,
   },
   numberInput: {
     width: 64, padding: '8px 10px', borderRadius: 6, border: `1px solid ${Colors.outline_variant}`,
-    background: Colors.surface, fontSize: 14, color: Colors.on_background,
+    background: Colors.surface, fontSize: 14, color: Colors.text_primary,
     textAlign: 'right' as const, outline: 'none',
   },
   select: {
     padding: '8px 10px', borderRadius: 6, border: `1px solid ${Colors.outline_variant}`,
-    background: Colors.surface, fontSize: 13, color: Colors.on_background,
+    background: Colors.surface, fontSize: 13, color: Colors.text_primary,
     outline: 'none',
   },
   stepper: {
@@ -253,7 +253,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   stepBtn: {
     width: 32, height: 32, borderRadius: 6, border: 'none',
-    background: Colors.surface_variant, color: Colors.on_background,
+    background: Colors.surface_variant, color: Colors.text_primary,
     fontSize: 18, fontWeight: 700, cursor: 'pointer',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   },

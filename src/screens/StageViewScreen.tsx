@@ -119,20 +119,19 @@ function SummaryBar({ stages }: { stages: Stage[] }) {
 
   return (
     <div style={styles.summaryBar}>
-      <SummaryItem icon="📏" label="Total" value={`${totalDist} km`} />
-      <SummaryItem icon="📈" label="Ganancia" value={`+${totalGain.toLocaleString('es-ES')} m`} />
-      <SummaryItem icon="📉" label="Perdida" value={`-${totalLoss.toLocaleString('es-ES')} m`} />
-      <SummaryItem icon="⏱" label="Horas" value={`${totalHoursLow}-${totalHoursHigh} h`} />
+      <SummaryItem label="Total" value={`${totalDist} km`} />
+      <SummaryItem label="Desnivel +" value={`+${totalGain.toLocaleString('es-ES')} m`} />
+      <SummaryItem label="Desnivel -" value={`-${totalLoss.toLocaleString('es-ES')} m`} />
+      <SummaryItem label="Horas" value={`${totalHoursLow}-${totalHoursHigh} h`} />
     </div>
   );
 }
 
-function SummaryItem({ icon, label, value }: { icon: string; label: string; value: string }) {
+function SummaryItem({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ textAlign: 'center' as const }}>
-      <div style={{ fontSize: 16 }}>{icon}</div>
-      <div style={{ fontSize: 13, fontWeight: 700, color: Colors.on_background, fontFamily: 'var(--font-display)' }}>{value}</div>
-      <div style={{ fontSize: 10, color: Colors.on_surface_variant, textTransform: 'uppercase' as const, letterSpacing: 0.3 }}>{label}</div>
+      <div style={{ fontSize: 10, fontWeight: 700, color: Colors.text_secondary, textTransform: 'uppercase' as const, letterSpacing: '0.08em' }}>{label}</div>
+      <div style={{ fontSize: 15, fontWeight: 700, color: Colors.text_primary, fontFamily: 'var(--font-display)', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
     </div>
   );
 }
@@ -141,7 +140,7 @@ function StageCard({ stage, isLast, isActive, enRuta }: {
   stage: Stage; isLast: boolean; isActive: boolean; enRuta: boolean;
 }) {
   const [expanded, setExpanded] = useState(isActive && enRuta);
-  const cardBg = isActive && enRuta ? `${Colors.primary}08` : Colors.surface_container_lowest;
+  const cardBg = isActive && enRuta ? `${Colors.primary}08` : Colors.surface;
 
   return (
     <div style={{ display: 'flex', marginBottom: isLast ? 0 : 16, position: 'relative' }}>
@@ -158,7 +157,7 @@ function StageCard({ stage, isLast, isActive, enRuta }: {
         width: 36, height: 36, borderRadius: '50%',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         marginTop: 10, marginRight: 10, flexShrink: 0, zIndex: 1,
-        background: isActive && enRuta ? Colors.primary : Colors.surface_container_lowest,
+        background: isActive && enRuta ? Colors.primary : Colors.surface,
         boxShadow: '0 2px 8px rgba(25,28,28,0.04)',
       }}>
         <span style={{
@@ -183,7 +182,7 @@ function StageCard({ stage, isLast, isActive, enRuta }: {
             borderRadius: 4, padding: '3px 8px', marginBottom: 8,
             fontSize: 11, color: Colors.primary, fontWeight: 700,
           }}>
-            📍 Etapa actual
+            Etapa actual
           </div>
         )}
 
@@ -193,18 +192,18 @@ function StageCard({ stage, isLast, isActive, enRuta }: {
               {stage.name}
             </div>
             <div style={{ fontSize: 12, color: Colors.on_surface_variant, lineHeight: '16px' }}>
-              ✨ {stage.highlight}
+              {stage.highlight}
             </div>
           </div>
-          <span style={{ fontSize: 10, color: Colors.textDim, marginTop: 4 }}>{expanded ? '▲' : '▼'}</span>
+          <span className="material-symbols-outlined" style={{ fontSize: 16, color: Colors.text_secondary, marginTop: 4 }}>{expanded ? 'expand_less' : 'expand_more'}</span>
         </div>
 
         {/* Stat pills */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <StatPill icon="📏" label={`${stage.distanceKm} km`} />
-          <StatPill icon="📈" label={`+${stage.elevationGain} m`} />
-          {stage.elevationLoss > 0 && <StatPill icon="📉" label={`-${stage.elevationLoss} m`} />}
-          <StatPill icon="⏱" label={`${stage.estimatedHours[0]}-${stage.estimatedHours[1]} h`} />
+          <StatPill label={`${stage.distanceKm} km`} />
+          <StatPill label={`+${stage.elevationGain} m`} />
+          {stage.elevationLoss > 0 && <StatPill label={`-${stage.elevationLoss} m`} />}
+          <StatPill label={`${stage.estimatedHours[0]}-${stage.estimatedHours[1]} h`} />
         </div>
 
         {/* Expanded content */}
@@ -212,7 +211,7 @@ function StageCard({ stage, isLast, isActive, enRuta }: {
           <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
             {/* Elevation chart */}
             {stage.profile.length > 1 && (
-              <div style={{ borderRadius: 8, overflow: 'hidden', background: Colors.surface_container_low, paddingTop: 4 }}>
+              <div style={{ borderRadius: 8, overflow: 'hidden', background: Colors.surface_subtle, paddingTop: 4 }}>
                 <ElevationMiniChart profile={stage.profile} />
               </div>
             )}
@@ -220,9 +219,9 @@ function StageCard({ stage, isLast, isActive, enRuta }: {
             {/* Accommodation */}
             <div style={{
               display: 'flex', alignItems: 'center', gap: 8,
-              background: Colors.surface_container_low, borderRadius: 8, padding: 10,
+              background: Colors.surface_subtle, borderRadius: 8, padding: 10,
             }}>
-              <span style={{ fontSize: 16 }}>🏕</span>
+              <span className="material-symbols-outlined" style={{ fontSize: 16, color: Colors.text_secondary }}>cabin</span>
               <span style={{ fontSize: 12, color: Colors.on_surface_variant, flex: 1 }}>{stage.accommodation}</span>
             </div>
           </div>
@@ -232,15 +231,14 @@ function StageCard({ stage, isLast, isActive, enRuta }: {
   );
 }
 
-function StatPill({ icon, label }: { icon: string; label: string }) {
+function StatPill({ label }: { label: string }) {
   return (
     <div style={{
-      display: 'flex', alignItems: 'center', gap: 4,
-      background: Colors.surface_variant, borderRadius: 2,
-      padding: '4px 8px',
+      display: 'flex', alignItems: 'center',
+      background: Colors.surface_subtle, borderRadius: 4,
+      padding: '4px 10px',
     }}>
-      <span style={{ fontSize: 11 }}>{icon}</span>
-      <span style={{ fontSize: 12, color: Colors.on_background, fontWeight: 600 }}>{label}</span>
+      <span style={{ fontSize: 12, color: Colors.text_primary, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{label}</span>
     </div>
   );
 }
@@ -294,7 +292,7 @@ function ElevationMiniChart({ profile }: { profile: Array<[number, number]> }) {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  container: { display: 'flex', flexDirection: 'column', height: '100%', background: Colors.surface },
+  container: { display: 'flex', flexDirection: 'column', height: '100%', background: Colors.canvas },
   hero: { padding: '0 0 24px', flexShrink: 0 },
   heroNav: {
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -321,11 +319,11 @@ const styles: Record<string, React.CSSProperties> = {
   scroll: { flex: 1, overflowY: 'auto' as const },
   summaryBar: {
     display: 'flex', justifyContent: 'space-around', margin: '16px 16px 0',
-    background: Colors.surface_container_lowest, borderRadius: 10, padding: 16,
+    background: Colors.surface, borderRadius: 16, padding: 16,
   },
   dayNav: {
     display: 'flex', alignItems: 'center', margin: '16px 16px 0',
-    background: Colors.surface_container_lowest, borderRadius: 10, padding: 16,
+    background: Colors.surface, borderRadius: 16, padding: 16,
   },
   dayNavBtn: {
     flex: 1, border: 'none', background: 'transparent', cursor: 'pointer',
@@ -337,7 +335,7 @@ const styles: Record<string, React.CSSProperties> = {
   dayNavTotal: { fontSize: 11, color: Colors.on_surface_variant },
   stageList: { margin: '16px 16px 0' },
   emptyBox: {
-    background: Colors.surface_container_lowest, borderRadius: 10,
-    padding: 32, textAlign: 'center' as const, color: Colors.on_surface_variant, fontSize: 14,
+    background: Colors.surface, borderRadius: 16,
+    padding: 32, textAlign: 'center' as const, color: Colors.text_secondary, fontSize: 14,
   },
 };

@@ -152,7 +152,7 @@ export default function AtlasScreen() {
 
         <div style={styles.searchRow}>
           <div style={styles.searchBar}>
-            <span style={{ fontSize: 18, opacity: 0.5 }}>🔍</span>
+            <span className="material-symbols-outlined" style={{ fontSize: 18, color: Colors.text_secondary }}>search</span>
             <input
               type="text"
               placeholder="Explora rutas por nombre, pais o region"
@@ -164,11 +164,11 @@ export default function AtlasScreen() {
               onClick={() => setShowFilters(!showFilters)}
               style={{
                 ...styles.filterBtn,
-                background: showFilters ? Colors.primary : Colors.surface_container_lowest,
+                background: showFilters ? Colors.primary : Colors.surface,
                 color: showFilters ? Colors.on_primary : Colors.on_background,
               }}
             >
-              ☰
+              <span className="material-symbols-outlined" style={{ fontSize: 20 }}>tune</span>
             </button>
           </div>
         </div>
@@ -176,20 +176,20 @@ export default function AtlasScreen() {
         <div style={styles.chipRow}>
           <ChipToggle
             label="FAVORITOS"
-            icon="♥"
+            icon="favorite"
             active={filters.showFavoritesOnly}
             onToggle={toggleFavoritesFilter}
           />
           <ChipToggle
             label="COMPLETADAS"
-            icon="✓"
+            icon="check_circle"
             active={filters.showCompletedOnly}
             onToggle={toggleCompletedFilter}
           />
           {hasProfile && (
             <ChipToggle
               label="APTAS"
-              icon="★"
+              icon="verified"
               active={filters.showSuitableOnly}
               onToggle={toggleSuitableFilter}
             />
@@ -218,20 +218,21 @@ function ChipToggle({ label, icon, active, onToggle }: {
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: 6,
-        padding: '8px 14px',
+        gap: 5,
+        padding: '7px 14px',
         borderRadius: 4,
         border: 'none',
         cursor: 'pointer',
         fontSize: 11,
-        fontWeight: 600,
-        letterSpacing: '0.8px',
+        fontWeight: 700,
+        letterSpacing: '0.08em',
         fontFamily: 'var(--font-body)',
-        background: active ? Colors.primary : Colors.surface_container_lowest,
-        color: active ? Colors.on_primary : Colors.on_surface_variant,
+        textTransform: 'uppercase' as const,
+        background: active ? Colors.primary : Colors.surface,
+        color: active ? Colors.on_primary : Colors.text_primary,
       }}
     >
-      <span>{icon}</span>
+      <span className="material-symbols-outlined" style={{ fontSize: 15 }}>{icon}</span>
       {label}
     </button>
   );
@@ -352,7 +353,7 @@ const styles: Record<string, React.CSSProperties> = {
   searchBar: {
     display: 'flex',
     alignItems: 'center',
-    background: Colors.surface_container_lowest,
+    background: Colors.surface,
     borderRadius: 10,
     padding: '0 4px 0 16px',
     height: 48,
@@ -393,7 +394,7 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'center',
   },
   modal: {
-    background: Colors.surface_container_high,
+    background: Colors.surface_container,
     borderRadius: '24px 24px 0 0',
     padding: 24,
     width: '100%',
