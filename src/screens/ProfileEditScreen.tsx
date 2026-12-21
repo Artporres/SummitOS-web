@@ -31,7 +31,9 @@ export default function ProfileEditScreen() {
   return (
     <div style={styles.page}>
       <div style={styles.hero}>
-        <button onClick={() => navigate('/profile')} style={styles.backBtn}>← Volver</button>
+        <button onClick={() => navigate('/profile')} style={styles.backBtn}>
+          <span className="material-symbols-outlined" style={{ fontSize: 16 }}>arrow_back</span> Volver
+        </button>
         <div style={styles.heroTitle}>{profile ? 'Editar perfil' : 'Crear perfil'}</div>
       </div>
 
@@ -78,7 +80,7 @@ export default function ProfileEditScreen() {
 
         {/* Extended toggle */}
         <button onClick={() => setShowExtended(!showExtended)} style={styles.extendedToggle}>
-          {showExtended ? '▲ Ocultar datos avanzados' : '▼ Datos avanzados (opcional)'}
+          {showExtended ? 'Ocultar datos avanzados' : 'Datos avanzados (opcional)'}
         </button>
 
         {showExtended && (
@@ -202,7 +204,7 @@ function CheckboxField({ label, checked, onChange }: {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         color: Colors.on_primary, fontSize: 12, fontWeight: 700,
       }}>
-        {checked ? '✓' : ''}
+        {checked ? <span className="material-symbols-outlined" style={{ fontSize: 14 }}>check</span> : ''}
       </div>
     </div>
   );

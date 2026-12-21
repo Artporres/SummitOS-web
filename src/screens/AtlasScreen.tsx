@@ -79,15 +79,7 @@ export default function AtlasScreen() {
     );
   }, [filterApplied, searchQuery]);
 
-  const toggleFavoritesFilter = useCallback(() => {
-    setFilters(f => ({ ...f, showFavoritesOnly: !f.showFavoritesOnly }));
-  }, []);
-  const toggleCompletedFilter = useCallback(() => {
-    setFilters(f => ({ ...f, showCompletedOnly: !f.showCompletedOnly }));
-  }, []);
-  const toggleSuitableFilter = useCallback(() => {
-    setFilters(f => ({ ...f, showSuitableOnly: !f.showSuitableOnly }));
-  }, []);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   return (
     <div style={styles.container}>
@@ -174,26 +166,51 @@ export default function AtlasScreen() {
         </div>
 
         <div style={styles.chipRow}>
-          <ChipToggle
-            label="FAVORITOS"
-            icon="favorite"
-            active={filters.showFavoritesOnly}
-            onToggle={toggleFavoritesFilter}
+          <FilterChipDropdown
+            label="DIFICULTAD"
+            icon="filter_list"
+            value={filters.technicalDifficulty}
+            options={[
+              { value: 'easy', label: 'Facil' },
+              { value: 'moderate', label: 'Moderada' },
+              { value: 'technical', label: 'Tecnica' },
+              { value: 'alpine', label: 'Alpina' },
+            ]}
+            isOpen={openDropdown === 'difficulty'}
+            onToggle={() => setOpenDropdown(openDropdown === 'difficulty' ? null : 'difficulty')}
+            onSelect={(v) => { setFilters(f => ({ ...f, technicalDifficulty: v as any })); setOpenDropdown(null); }}
+            onClear={() => { setFilters(f => ({ ...f, technicalDifficulty: null })); setOpenDropdown(null); }}
           />
-          <ChipToggle
-            label="COMPLETADAS"
-            icon="check_circle"
-            active={filters.showCompletedOnly}
-            onToggle={toggleCompletedFilter}
+          <FilterChipDropdown
+            label="ELEVACION"
+            icon="swap_vert"
+            value={filters.elevationGainRange}
+            options={[
+              { value: 'under_1000', label: '< 1.000 m' },
+              { value: '1000_3000', label: '1.000-3.000 m' },
+              { value: '3000_6000', label: '3.000-6.000 m' },
+              { value: 'over_6000', label: '> 6.000 m' },
+            ]}
+            isOpen={openDropdown === 'elevation'}
+            onToggle={() => setOpenDropdown(openDropdown === 'elevation' ? null : 'elevation')}
+            onSelect={(v) => { setFilters(f => ({ ...f, elevationGainRange: v as any })); setOpenDropdown(null); }}
+            onClear={() => { setFilters(f => ({ ...f, elevationGainRange: null })); setOpenDropdown(null); }}
           />
-          {hasProfile && (
-            <ChipToggle
-              label="APTAS"
-              icon="verified"
-              active={filters.showSuitableOnly}
-              onToggle={toggleSuitableFilter}
-            />
-          )}
+          <FilterChipDropdown
+            label="LONGITUD"
+            icon="straighten"
+            value={filters.distanceRange}
+            options={[
+              { value: 'under_20km', label: '< 20 km' },
+              { value: '20_50km', label: '20-50 km' },
+              { value: '50_100km', label: '50-100 km' },
+              { value: 'over_100km', label: '> 100 km' },
+            ]}
+            isOpen={openDropdown === 'length'}
+            onToggle={() => setOpenDropdown(openDropdown === 'length' ? null : 'length')}
+            onSelect={(v) => { setFilters(f => ({ ...f, distanceRange: v as any })); setOpenDropdown(null); }}
+            onClear={() => { setFilters(f => ({ ...f, distanceRange: null })); setOpenDropdown(null); }}
+          />
         </div>
       </div>
 
@@ -209,32 +226,67 @@ export default function AtlasScreen() {
   );
 }
 
-function ChipToggle({ label, icon, active, onToggle }: {
-  label: string; icon: string; active: boolean; onToggle: () => void;
+function FilterChipDropdown({ label, icon, value, options, isOpen, onToggle, onSelect, onClear }: {
+  label: string; icon: string; value: string | null;
+  options: { value: string; label: string }[];
+  isOpen: boolean; onToggle: () => void; onSelect: (v: string) => void; onClear: () => void;
 }) {
+  const hasValue = value !== null;
+  const selectedLabel = options.find(o => o.value === value)?.label;
   return (
-    <button
-      onClick={onToggle}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 5,
-        padding: '7px 14px',
-        borderRadius: 4,
-        border: 'none',
-        cursor: 'pointer',
-        fontSize: 11,
-        fontWeight: 700,
-        letterSpacing: '0.08em',
-        fontFamily: 'var(--font-body)',
-        textTransform: 'uppercase' as const,
-        background: active ? Colors.primary : Colors.surface,
-        color: active ? Colors.on_primary : Colors.text_primary,
-      }}
-    >
-      <span className="material-symbols-outlined" style={{ fontSize: 15 }}>{icon}</span>
-      {label}
-    </button>
+    <div style={{ position: 'relative' }}>
+      <button
+        onClick={onToggle}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 5,
+          padding: '7px 14px', borderRadius: 4, border: 'none', cursor: 'pointer',
+          fontSize: 11, fontWeight: 700, letterSpacing: '0.08em',
+          fontFamily: 'var(--font-body)', textTransform: 'uppercase' as const,
+          background: hasValue ? Colors.primary : Colors.surface,
+          color: hasValue ? Colors.on_primary : Colors.text_primary,
+        }}
+      >
+        <span className="material-symbols-outlined" style={{ fontSize: 15 }}>{icon}</span>
+        {selectedLabel ?? label}
+      </button>
+      {isOpen && (
+        <div style={{
+          position: 'absolute', top: '100%', left: 0, marginTop: 4,
+          background: Colors.surface, borderRadius: 12, padding: 6,
+          boxShadow: '0 8px 24px rgba(0,0,0,0.15)', zIndex: 3000, minWidth: 140,
+          border: `1px solid ${Colors.border}`,
+        }}>
+          {options.map(opt => (
+            <button
+              key={opt.value}
+              onClick={() => onSelect(opt.value)}
+              style={{
+                display: 'block', width: '100%', padding: '10px 12px', border: 'none',
+                background: value === opt.value ? `${Colors.primary}10` : 'transparent',
+                borderRadius: 8, cursor: 'pointer', textAlign: 'left' as const,
+                fontSize: 13, fontWeight: value === opt.value ? 700 : 500,
+                color: value === opt.value ? Colors.primary : Colors.text_primary,
+              }}
+            >
+              {opt.label}
+            </button>
+          ))}
+          {hasValue && (
+            <button
+              onClick={onClear}
+              style={{
+                display: 'block', width: '100%', padding: '10px 12px', border: 'none',
+                background: 'transparent', borderRadius: 8, cursor: 'pointer', textAlign: 'left' as const,
+                fontSize: 13, fontWeight: 500, color: Colors.danger, marginTop: 2,
+                borderTop: `1px solid ${Colors.border}`,
+              }}
+            >
+              Limpiar filtro
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

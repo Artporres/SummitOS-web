@@ -81,7 +81,7 @@ export default function SummitPrepScreen() {
                     </span>
                   </div>
                 </div>
-                <span style={{ color: Colors.text_secondary, fontSize: 18 }}>›</span>
+                <span className="material-symbols-outlined" style={{ color: Colors.text_secondary, fontSize: 18 }}>chevron_right</span>
               </button>
             ))}
           </div>
@@ -106,10 +106,10 @@ export default function SummitPrepScreen() {
             Completa tu perfil fisico para ver tu preparacion para esta ruta.
           </div>
           <button onClick={() => navigate('/profile/edit')} style={styles.ctaBtn}>
-            Crear perfil →
+            Crear perfil
           </button>
           <button onClick={() => setSelectedRoute(null)} style={styles.backLink}>
-            ← Elegir otra ruta
+            Elegir otra ruta
           </button>
         </div>
       </div>
@@ -134,7 +134,7 @@ export default function SummitPrepScreen() {
 
       <div style={styles.content}>
         <button onClick={() => setSelectedRoute(null)} style={styles.backLink}>
-          ← Elegir otra ruta
+          Elegir otra ruta
         </button>
 
         {/* Score Ring */}
@@ -255,7 +255,7 @@ function WeekCard({ block }: { block: { weekRange: string; phase: string; emoji:
           {block.phase}
         </span>
         <span style={{ flex: 1, fontSize: 13, color: Colors.text_secondary }}>{block.weekRange}</span>
-        <span style={{ fontSize: 11, color: Colors.text_secondary }}>{expanded ? '▲' : '▼'}</span>
+        <span className="material-symbols-outlined" style={{ fontSize: 16, color: Colors.text_secondary }}>{expanded ? 'expand_less' : 'expand_more'}</span>
       </div>
       {expanded && (
         <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
