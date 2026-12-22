@@ -1,12 +1,13 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { routes } from '../data/routes';
 import { Colors, Difficulty } from '../theme/colors';
 import { useUserProfileStore } from '../store/userProfileStore';
 import { RouteNoticeCard } from '../components/RouteNoticeCard';
 import { levelFor } from '../utils/readiness';
+import { searchRoutes } from '../utils/routeSearch';
 import { useReadiness } from '../hooks/useReadiness';
-import type { ReadinessBlock, ReadinessLevel, TrekRoute, WeekBlock } from '../types';
+import type { ReadinessBlock, ReadinessLevel, WeekBlock } from '../types';
 
 const RING_SIZE = 160;
 const STROKE = 12;
@@ -22,26 +23,10 @@ export default function SummitPrepScreen() {
   const navigate = useNavigate();
   const { profile, hasProfile, profileDraft } = useUserProfileStore();
 
-  const [selectedRoute, setSelectedRoute] = useState<TrekRoute | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const selectedRoute = routeId ? routes.find((r) => r.id === routeId) ?? null : null;
 
-  useEffect(() => {
-    if (routeId) {
-      const found = routes.find((r) => r.id === routeId) ?? null;
-      setSelectedRoute(found);
-    }
-  }, [routeId]);
-
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return routes.slice(0, 20);
-    return routes.filter(
-      (r) =>
-        r.name.toLowerCase().includes(q) ||
-        r.country.toLowerCase().includes(q) ||
-        r.region.toLowerCase().includes(q),
-    ).slice(0, 20);
-  }, [searchQuery]);
+  const searchResults = useMemo(() => searchRoutes(routes, searchQuery).slice(0, 20), [searchQuery]);
 
   const evalResult = useReadiness(profile, selectedRoute);
 
@@ -50,22 +35,25 @@ export default function SummitPrepScreen() {
       <div style={styles.page}>
         <div style={styles.hero}>
           <div style={styles.heroLabel}>SUMMIT PREP</div>
-          <div style={styles.heroTitle}>Estas preparado?</div>
+          <div style={styles.heroTitle}>¿Estás preparado?</div>
           <div style={styles.heroSub}>Selecciona una ruta para evaluar tu nivel</div>
         </div>
         <div style={styles.searchSection}>
           <input
             type="text"
-            placeholder="Buscar ruta por nombre, pais o region..."
+            placeholder="Busca por nombre, país, cordillera o paisaje"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={styles.searchInput}
           />
+          {searchResults.length === 0 && (
+            <p style={styles.note}>No hay rutas que coincidan. Prueba con menos palabras.</p>
+          )}
           <div style={styles.routeList}>
             {searchResults.map((route) => (
               <button
                 key={route.id}
-                onClick={() => setSelectedRoute(route)}
+                onClick={() => navigate(`/prep/${route.id}`)}
                 style={styles.routeCard}
               >
                 <div style={{ flex: 1 }}>
@@ -110,7 +98,7 @@ export default function SummitPrepScreen() {
           <button onClick={() => navigate('/profile/edit')} style={styles.ctaBtn}>
             {profileDraft ? 'Actualizar perfil' : 'Crear perfil'}
           </button>
-          <button onClick={() => setSelectedRoute(null)} style={styles.backLink}>
+          <button onClick={() => navigate('/prep')} style={styles.backLink}>
             Elegir otra ruta
           </button>
         </div>
@@ -135,7 +123,7 @@ export default function SummitPrepScreen() {
       </div>
 
       <div style={styles.content}>
-        <button onClick={() => setSelectedRoute(null)} style={styles.backLink}>
+        <button onClick={() => navigate('/prep')} style={styles.backLink}>
           Elegir otra ruta
         </button>
 

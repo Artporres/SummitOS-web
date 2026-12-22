@@ -1,10 +1,11 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { routes } from '../data/routes';
 import { Colors } from '../theme/colors';
 import { filterRoutes } from '../utils/atlasFilters';
+import { searchRoutes } from '../utils/routeSearch';
 import { evaluateReadiness } from '../utils/readiness';
 import { useUserProfileStore } from '../store/userProfileStore';
 import { AtlasFilters, TrekRoute } from '../types';
@@ -68,16 +69,7 @@ export default function AtlasScreen() {
     [filters, favoriteRouteIds, completedRouteIds, profile],
   );
 
-  const filteredRoutes = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return filterApplied;
-    return filterApplied.filter(
-      (r) =>
-        r.name.toLowerCase().includes(q) ||
-        r.country.toLowerCase().includes(q) ||
-        r.region.toLowerCase().includes(q),
-    );
-  }, [filterApplied, searchQuery]);
+  const filteredRoutes = useMemo(() => searchRoutes(filterApplied, searchQuery), [filterApplied, searchQuery]);
 
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
@@ -147,7 +139,7 @@ export default function AtlasScreen() {
             <span className="material-symbols-outlined" style={{ fontSize: 18, color: Colors.text_secondary }}>search</span>
             <input
               type="text"
-              placeholder="Explora rutas por nombre, pais o region"
+              placeholder="Nombre, país, cordillera o paisaje"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={styles.searchInput}

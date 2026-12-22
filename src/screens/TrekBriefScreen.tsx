@@ -133,14 +133,15 @@ export default function TrekBriefScreen() {
           </section>
         )}
 
-        <div style={{ height: 120 }} />
+        <div style={{ height: 8 }} />
       </div>
 
-      {/* START TREK CTA */}
       <div style={styles.ctaWrap}>
-        <button onClick={() => navigate(`/route/${trek.id}/stages`)} style={styles.startBtn}>
-          <span className="material-symbols-outlined" style={{ fontSize: 20 }}>altitude</span>
-          VER ETAPAS
+        <button onClick={() => navigate(`/prep/${trek.id}`)} style={{ ...styles.ctaBtn, ...styles.ctaSecondary }}>
+          Mi preparación
+        </button>
+        <button onClick={() => navigate(`/route/${trek.id}/stages`)} style={styles.ctaBtn}>
+          Ver etapas
         </button>
       </div>
     </div>
@@ -307,14 +308,13 @@ const styles: Record<string, React.CSSProperties> = {
   },
 
   ctaWrap: {
-    position: 'absolute' as const, bottom: 16, left: 24, right: 24, zIndex: 50,
+    flexShrink: 0, display: 'flex', gap: 12, padding: '12px 16px',
+    paddingBottom: 'max(12px, env(safe-area-inset-bottom, 12px))',
+    background: Colors.surface, borderTop: `1px solid ${Colors.border}`,
   },
-  startBtn: {
-    width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-    background: Colors.tertiary_container, color: Colors.on_primary,
-    border: 'none', borderRadius: 999, padding: '18px 0', cursor: 'pointer',
-    fontSize: 16, fontWeight: 700, fontFamily: 'var(--font-display)',
-    letterSpacing: '0.04em',
-    boxShadow: '0 12px 24px rgba(225,117,61,0.3)',
+  ctaBtn: {
+    flex: 1, minHeight: 48, borderRadius: 12, border: '1px solid transparent', cursor: 'pointer',
+    background: Colors.tertiary_container, color: Colors.on_primary, fontSize: 15, fontWeight: 700,
   },
+  ctaSecondary: { background: Colors.surface, borderColor: Colors.border, color: Colors.text_primary },
 };
