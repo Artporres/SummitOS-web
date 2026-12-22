@@ -3,24 +3,23 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { routes } from '../data/routes';
 import { Colors, Difficulty } from '../theme/colors';
 import { useUserProfileStore } from '../store/userProfileStore';
-import { useSummitPrep } from '../hooks/useSummitPrep';
-import type { TrekRoute } from '../types';
+import { levelFor } from '../utils/readiness';
+import { useReadiness } from '../hooks/useReadiness';
+import type { ReadinessBlock, ReadinessLevel, TrekRoute, WeekBlock } from '../types';
 
 const RING_SIZE = 160;
 const STROKE = 12;
 const R = (RING_SIZE - STROKE) / 2;
 const CIRC = 2 * Math.PI * R;
 
-function readinessColor(readiness: string): string {
-  if (readiness === 'green') return Colors.success;
-  if (readiness === 'orange') return Colors.warning;
-  return Colors.danger;
-}
+const LEVEL_COLORS: Record<ReadinessLevel, string> = {
+  green: Colors.success, orange: Colors.warning, red: Colors.danger,
+};
 
 export default function SummitPrepScreen() {
   const { routeId } = useParams<{ routeId?: string }>();
   const navigate = useNavigate();
-  const { profile, hasProfile, completedRouteIds } = useUserProfileStore();
+  const { profile, hasProfile, profileDraft } = useUserProfileStore();
 
   const [selectedRoute, setSelectedRoute] = useState<TrekRoute | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -43,7 +42,7 @@ export default function SummitPrepScreen() {
     ).slice(0, 20);
   }, [searchQuery]);
 
-  const evalResult = useSummitPrep(profile, selectedRoute, completedRouteIds, routes);
+  const evalResult = useReadiness(profile, selectedRoute);
 
   if (!selectedRoute) {
     return (
@@ -100,13 +99,15 @@ export default function SummitPrepScreen() {
         <div style={styles.emptySection}>
           <span className="material-symbols-outlined" style={{ fontSize: 48, color: Colors.text_secondary }}>landscape</span>
           <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700 }}>
-            Sin perfil de montana
+            {profileDraft ? 'Actualiza tu perfil' : 'Sin perfil de montaña'}
           </div>
           <div style={{ color: Colors.text_secondary, textAlign: 'center', lineHeight: 1.5 }}>
-            Completa tu perfil fisico para ver tu preparacion para esta ruta.
+            {profileDraft
+              ? 'El cuestionario ha cambiado. Complétalo para ver tu preparación para esta ruta.'
+              : 'Responde 10 preguntas para ver tu preparación para esta ruta.'}
           </div>
           <button onClick={() => navigate('/profile/edit')} style={styles.ctaBtn}>
-            Crear perfil
+            {profileDraft ? 'Actualizar perfil' : 'Crear perfil'}
           </button>
           <button onClick={() => setSelectedRoute(null)} style={styles.backLink}>
             Elegir otra ruta
@@ -118,9 +119,9 @@ export default function SummitPrepScreen() {
 
   if (!evalResult) return null;
 
-  const { sub, risks, plan } = evalResult;
-  const rColor = readinessColor(sub.readiness);
-  const filled = (sub.finalScore / 100) * CIRC;
+  const { score, level, verdict, physical, technical, actions, plan } = evalResult;
+  const rColor = LEVEL_COLORS[level];
+  const filled = (score / 100) * CIRC;
 
   return (
     <div style={styles.page}>
@@ -146,7 +147,6 @@ export default function SummitPrepScreen() {
               <circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={R}
                 stroke={rColor} strokeWidth={STROKE} fill="none"
                 strokeDasharray={`${filled} ${CIRC - filled}`}
-                strokeDashoffset={CIRC / 4}
                 strokeLinecap="round"
                 transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
               />
@@ -156,46 +156,40 @@ export default function SummitPrepScreen() {
               alignItems: 'center', justifyContent: 'center',
             }}>
               <span style={{ fontSize: 42, fontFamily: 'var(--font-display)', fontWeight: 700, color: rColor }}>
-                {sub.finalScore}
+                {score}
               </span>
               <span style={{ fontSize: 14, color: Colors.text_secondary }}>/100</span>
             </div>
           </div>
-          <div style={{ fontSize: 18, fontFamily: 'var(--font-display)', color: rColor }}>
-            {sub.readinessLabel}
+          <div style={{ fontSize: 18, fontFamily: 'var(--font-display)', fontWeight: 700, textAlign: 'center', color: rColor }}>
+            {verdict}
           </div>
         </div>
 
-        {/* Sub-scores */}
-        <SectionTitle>Analisis por area</SectionTitle>
-        <div style={styles.card}>
-          <SubScoreBar label="Resistencia" score={sub.subScores.endurance} weight={sub.weights.endurance} />
-          <SubScoreBar label="Fuerza" score={sub.subScores.strength} weight={sub.weights.strength} />
-          <SubScoreBar label="Altitud" score={sub.subScores.altitude} weight={sub.weights.altitude} />
-        </div>
+        <BlockCard title="Condición física" block={physical} />
+        <BlockCard title="Experiencia técnica" block={technical} />
+        <p style={styles.note}>
+          El resultado es la nota más baja de los dos bloques. En la parte técnica manda la habilidad más floja.
+        </p>
 
-        {/* Diagnosis */}
-        <SectionTitle>Diagnostico</SectionTitle>
-        <div style={{ ...styles.card, flexDirection: 'row', gap: 12, alignItems: 'flex-start', background: `${rColor}08` }}>
-          <span className="material-symbols-outlined" style={{ fontSize: 18, color: rColor, marginTop: 1 }}>search</span>
-          <span style={{ flex: 1, fontSize: 14, color: Colors.text_secondary, lineHeight: 1.5 }}>
-            {sub.diagnosis}
-          </span>
-        </div>
-
-        {/* Risks */}
-        <SectionTitle>Riesgos identificados</SectionTitle>
-        <div style={styles.card}>
-          {risks.map((risk, i) => (
-            <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '8px 0' }}>
-              <div style={{
-                width: 6, height: 6, borderRadius: 3, marginTop: 7, flexShrink: 0,
-                background: rColor,
-              }} />
-              <span style={{ fontSize: 14, color: Colors.text_secondary, lineHeight: 1.5, flex: 1 }}>
-                {risk}
-              </span>
+        {actions.length > 0 && (
+          <>
+            <SectionTitle>Qué te falta</SectionTitle>
+            <div style={styles.card}>
+              {actions.map((action) => (
+                <div key={action} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '8px 0' }}>
+                  <div style={{ width: 6, height: 6, borderRadius: 3, marginTop: 7, flexShrink: 0, background: Colors.tertiary_container }} />
+                  <span style={{ fontSize: 14, color: Colors.text_primary, lineHeight: 1.5, flex: 1 }}>{action}</span>
+                </div>
+              ))}
             </div>
+          </>
+        )}
+
+        <SectionTitle>Riesgos de la ruta</SectionTitle>
+        <div style={styles.card}>
+          {selectedRoute.keyRisks.map((risk) => (
+            <span key={risk} style={{ fontSize: 14, color: Colors.text_secondary, lineHeight: 1.5, padding: '6px 0' }}>{risk}</span>
           ))}
         </div>
 
@@ -205,6 +199,9 @@ export default function SummitPrepScreen() {
           <WeekCard key={i} block={block} />
         ))}
 
+        <p style={styles.note}>
+          Orientación basada en tus respuestas, no una garantía de seguridad. Consulta condiciones, parte meteorológico y profesionales locales antes de salir.
+        </p>
         <div style={{ height: 32 }} />
       </div>
     </div>
@@ -222,27 +219,38 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   );
 }
 
-function SubScoreBar({ label, score, weight }: {
-  label: string; score: number; weight: number;
-}) {
-  const color = score >= 70 ? Colors.success : score >= 45 ? Colors.warning : Colors.danger;
+function BlockCard({ title, block }: { title: string; block: ReadinessBlock }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 0' }}>
-      <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: Colors.text_primary }}>{label}</span>
-      <span style={{ fontSize: 11, color: Colors.text_secondary }}>{Math.round(weight * 100)}%</span>
-      <div style={{
-        background: `${color}12`, borderRadius: 8, padding: '4px 10px', minWidth: 42,
-        textAlign: 'center', fontSize: 16, fontFamily: 'var(--font-display)', color,
-      }}>
-        {score}
+    <div style={{ ...styles.card, marginBottom: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 700, fontFamily: 'var(--font-display)', color: Colors.text_primary }}>{title}</h2>
+        <span style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--font-display)', color: LEVEL_COLORS[block.level] }}>{block.score}</span>
       </div>
+      {block.items.map((item) => {
+        const color = LEVEL_COLORS[levelFor(item.score)];
+        return (
+          <div key={item.id} style={{ padding: '10px 0', borderTop: `1px solid ${Colors.border}` }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 600 }}>
+              <span style={{ color: Colors.text_primary }}>{item.label}</span>
+              <span style={{ color, fontVariantNumeric: 'tabular-nums' }}>{item.score}</span>
+            </div>
+            <div style={{ height: 4, borderRadius: 2, background: Colors.surface_subtle, margin: '6px 0', overflow: 'hidden' }}>
+              <div style={{ width: `${item.score}%`, height: '100%', background: color }} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 12, color: Colors.text_secondary }}>
+              <span>Tú: {item.yours}</span>
+              <span style={{ textAlign: 'right' }}>Ruta: {item.required}</span>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-function WeekCard({ block }: { block: { weekRange: string; phase: string; emoji: string; fuerza: string; cardio: string; desnivel: string; nota: string } }) {
+function WeekCard({ block }: { block: WeekBlock }) {
   const [expanded, setExpanded] = useState(false);
-  const phaseColor = block.phase === 'Base' ? Colors.secondary : block.phase === 'Build' ? Colors.warning : Colors.primary;
+  const phaseColor = block.phase === 'Base' ? Colors.secondary : block.phase === 'Desarrollo' ? Colors.warning : Colors.primary;
 
   return (
     <div style={{ ...styles.card, marginBottom: 8, padding: 0, overflow: 'hidden', cursor: 'pointer' }}
@@ -335,6 +343,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: '12px 0',
     textDecoration: 'underline', textDecorationColor: Colors.outline,
   },
+  note: { fontSize: 12, lineHeight: 1.5, color: Colors.text_secondary, margin: '4px 4px 12px' },
   card: {
     background: Colors.surface, borderRadius: 16, border: `1px solid ${Colors.border}`,
     padding: 14, marginBottom: 4, display: 'flex', flexDirection: 'column',

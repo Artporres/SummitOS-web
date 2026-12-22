@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { routes } from '../data/routes';
 import { Colors } from '../theme/colors';
 import { useUserProfileStore } from '../store/userProfileStore';
+import { evaluateReadiness } from '../utils/readiness';
 import type { TrekRoute } from '../types';
 
 function getLevelBadge(completedCount: number): { label: string; color: string } {
@@ -13,17 +14,9 @@ function getLevelBadge(completedCount: number): { label: string; color: string }
   return { label: 'NOVATO', color: Colors.text_secondary };
 }
 
-function getReadinessScore(profile: { trainingDaysPerWeek: number; bodyFatPct: number; age: number }): number {
-  let score = 0;
-  score += Math.min(profile.trainingDaysPerWeek / 7, 1) * 40;
-  score += Math.max(0, 1 - (profile.bodyFatPct - 10) / 30) * 30;
-  score += Math.max(0, 1 - Math.abs(profile.age - 30) / 30) * 30;
-  return Math.round(Math.min(100, Math.max(0, score)));
-}
-
 export default function ProfileScreen() {
   const navigate = useNavigate();
-  const { profile, hasProfile, clearProfile, favoriteRouteIds, completedRouteIds } = useUserProfileStore();
+  const { profile, hasProfile, profileDraft, clearProfile, favoriteRouteIds, completedRouteIds } = useUserProfileStore();
 
   const completedRoutes = useMemo(
     () => completedRouteIds.map((id) => routes.find((r) => r.id === id)).filter(Boolean) as TrekRoute[],
@@ -40,7 +33,15 @@ export default function ProfileScreen() {
   );
 
   const badge = getLevelBadge(completedRoutes.length);
-  const readiness = profile ? getReadinessScore(profile) : 0;
+  const reach = useMemo(() => {
+    if (!profile) return null;
+    const results = routes.map((r) => evaluateReadiness(profile, r));
+    return {
+      ready: results.filter((r) => r.level === 'green').length,
+      physical: results.filter((r) => r.physical.level === 'green').length,
+      technical: results.filter((r) => r.technical.level === 'green').length,
+    };
+  }, [profile]);
 
   const handleClear = () => {
     if (confirm('Seguro que quieres eliminar tu perfil?')) clearProfile();
@@ -60,7 +61,7 @@ export default function ProfileScreen() {
         </div>
         <div style={{ marginTop: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h1 style={styles.headerName}>Perfil de Montana</h1>
+            <h1 style={styles.headerName}>Perfil de montaña</h1>
             <span style={{ ...styles.badge, background: badge.color }}>{badge.label}</span>
           </div>
         </div>
@@ -85,42 +86,33 @@ export default function ProfileScreen() {
       {/* Content */}
       <div style={styles.content}>
         {/* Summit Prep & Readiness */}
-        {hasProfile && profile ? (
+        {hasProfile && profile && reach ? (
           <section style={{ marginBottom: 32 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
               <div style={{ width: 4, height: 20, borderRadius: 2, background: Colors.tertiary_container }} />
-              <h2 style={styles.sectionTitle}>Summit Prep & Readiness</h2>
+              <h2 style={styles.sectionTitle}>Rutas a tu alcance</h2>
             </div>
 
             <div style={styles.readinessCard}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                  <span style={{ fontSize: 32, fontFamily: 'var(--font-display)', fontWeight: 700, color: Colors.text_primary }}>
-                    {readiness}%
-                  </span>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: Colors.text_secondary, textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginTop: 2 }}>
-                    Training Readiness
-                  </div>
-                </div>
-                <span className="material-symbols-outlined" style={{ fontSize: 20, color: Colors.tertiary_container }}>bolt</span>
+              <div style={{ fontSize: 32, fontFamily: 'var(--font-display)', fontWeight: 700, color: Colors.text_primary }}>
+                {reach.ready} <span style={{ fontSize: 16, color: Colors.text_secondary }}>de {routes.length} rutas</span>
               </div>
-              <div style={{ marginTop: 12, height: 6, borderRadius: 3, background: Colors.surface_subtle, overflow: 'hidden' }}>
-                <div style={{ width: `${readiness}%`, height: '100%', borderRadius: 3, background: Colors.tertiary_container }} />
+              <div style={{ fontSize: 13, color: Colors.text_secondary, marginTop: 2 }}>
+                Preparado en condición física y experiencia técnica
               </div>
-              <p style={{ fontSize: 13, color: Colors.text_secondary, marginTop: 10, lineHeight: '19px' }}>
-                {profile.trainingDaysPerWeek} dias/semana de entrenamiento. {profile.bodyFatPct}% grasa corporal. Experiencia en altitud: {profile.altitudeExperience === 'experienced' ? 'experimentado' : profile.altitudeExperience === 'some' ? 'algo' : 'ninguna'}.
-              </p>
+              <ReachBar label="Listo físicamente" count={reach.physical} total={routes.length} />
+              <ReachBar label="Listo técnicamente" count={reach.technical} total={routes.length} />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
-              <MetricCard value={`${profile.age}`} label="Edad" unit="anos" />
+              <MetricCard value={`${profile.age}`} label="Edad" unit="años" />
               <MetricCard value={`${profile.weightKg}`} label="Peso" unit="kg" />
-              <MetricCard value={`${profile.trainingDaysPerWeek}`} label="Entreno" unit="dias/sem" />
+              <MetricCard value={`${profile.trainingDaysPerWeek}`} label="Entreno" unit="días/sem" />
               <MetricCard value={`${profile.packWeightKg}`} label="Mochila" unit="kg" />
             </div>
 
             <button onClick={() => navigate('/profile/edit')} style={styles.editBtn}>
-              Editar preparacion
+              Editar perfil
             </button>
           </section>
         ) : (
@@ -128,13 +120,15 @@ export default function ProfileScreen() {
             <div style={styles.createCard}>
               <span className="material-symbols-outlined" style={{ fontSize: 48, color: Colors.text_secondary }}>landscape</span>
               <div style={{ fontSize: 18, fontFamily: 'var(--font-display)', fontWeight: 700, textAlign: 'center' }}>
-                Configura tu perfil
+                {profileDraft ? 'Actualiza tu perfil' : 'Configura tu perfil'}
               </div>
               <div style={{ fontSize: 14, color: Colors.text_secondary, textAlign: 'center', lineHeight: 1.5 }}>
-                Completa tu perfil fisico para obtener recomendaciones personalizadas.
+                {profileDraft
+                  ? 'El cuestionario ha cambiado. Conservamos tus datos válidos; completa el resto.'
+                  : 'Responde 10 preguntas para saber qué rutas están a tu alcance.'}
               </div>
               <button onClick={() => navigate('/profile/edit')} style={styles.ctaBtn}>
-                Crear perfil
+                {profileDraft ? 'Actualizar perfil' : 'Crear perfil'}
               </button>
             </div>
           </section>
@@ -169,6 +163,19 @@ export default function ProfileScreen() {
             </button>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function ReachBar({ label, count, total }: { label: string; count: number; total: number }) {
+  return (
+    <div style={{ marginTop: 14 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600, color: Colors.text_primary }}>
+        <span>{label}</span><span>{count}</span>
+      </div>
+      <div style={{ marginTop: 6, height: 6, borderRadius: 3, background: Colors.surface_subtle, overflow: 'hidden' }}>
+        <div style={{ width: `${(count / total) * 100}%`, height: '100%', background: Colors.tertiary_container }} />
       </div>
     </div>
   );

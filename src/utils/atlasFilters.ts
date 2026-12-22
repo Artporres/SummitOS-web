@@ -5,9 +5,9 @@ import {
   DistanceRange,
   ElevationGainRange,
   TechnicalDifficultyFilter,
-  SummitPrepInput,
+  MountainProfile,
 } from '../types';
-import { calculateScore } from './summitPrep';
+import { evaluateReadiness } from './readiness';
 
 export function matchDuration(route: TrekRoute, range: DurationRange): boolean {
   switch (range) {
@@ -53,7 +53,7 @@ export function filterRoutes(
   routes: TrekRoute[],
   filters: AtlasFilters,
   favoriteIds: string[],
-  profile: SummitPrepInput | null,
+  profile: MountainProfile | null,
   completedIds: string[] = [],
 ): TrekRoute[] {
   return routes.filter((route) => {
@@ -65,10 +65,7 @@ export function filterRoutes(
     if (filters.type !== null && route.type !== filters.type) return false;
     if (filters.showFavoritesOnly && !favoriteIds.includes(route.id)) return false;
     if (filters.showCompletedOnly && !completedIds.includes(route.id)) return false;
-    if (filters.showSuitableOnly && profile) {
-      const result = calculateScore(profile, route);
-      if (result.score < 70) return false;
-    }
+    if (filters.showSuitableOnly && profile && evaluateReadiness(profile, route).level !== 'green') return false;
     return true;
   });
 }

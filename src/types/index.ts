@@ -49,31 +49,28 @@ export interface Stage {
   waypoints: Array<[number, number]>;
 }
 
-export type AltitudeExperience = 'none' | 'some' | 'experienced';
-export type BiologicalSex = 'male' | 'female' | 'other' | 'prefer_not_to_say';
-export type CardioLevel = '<30' | '30-60' | '60-120' | '120-180' | '180+';
-export type CardioType = 'running' | 'hiking' | 'mixed';
+export type TerrainLevel = 0 | 1 | 2 | 3;
+export type NavigationLevel = 0 | 1 | 2;
+export type EquipmentLevel = 0 | 1 | 2;
+export type AutonomyLevel = 0 | 1 | 2;
+export type AltitudeSymptoms = 'none' | 'mild' | 'severe';
 
-export interface SummitPrepInput {
+export interface MountainProfile {
   age: number;
   weightKg: number;
-  bodyFatPct: number;
-  trainingDaysPerWeek: number;
-  altitudeExperience: AltitudeExperience;
   packWeightKg: number;
-  biologicalSex?: BiologicalSex;
-  heightCm?: number;
-  continuousCardioMinutes?: CardioLevel;
-  cardioType?: CardioType;
-  fiveKmTimeMinutes?: number;
-  ascent500mTimeMinutes?: number;
-  trainedAtAltitude?: boolean;
-  stepUpsWithPack?: number;
-  maxBodyweightSquats?: number;
-  eccentricTraining?: boolean;
-  maxAltitudeReached?: number;
-  altitudeSymptoms?: boolean;
-  daysAbove3000m?: number;
+
+  trainingDaysPerWeek: number;
+  longestOutingHours: number;
+  maxDailyGainM: number;
+  consecutiveDays: number;
+
+  terrain: TerrainLevel;
+  navigation: NavigationLevel;
+  equipment: EquipmentLevel;
+  sleptAltitudeM: number;
+  altitudeSymptoms: AltitudeSymptoms;
+  autonomy: AutonomyLevel;
 }
 
 export type ReadinessLevel = 'red' | 'orange' | 'green';
@@ -81,32 +78,33 @@ export type ReadinessLevel = 'red' | 'orange' | 'green';
 export interface WeekBlock {
   weekRange: string;
   phase: string;
-  emoji: string;
   fuerza: string;
   cardio: string;
   desnivel: string;
   nota: string;
 }
 
-export interface SummitPrepResult {
+export interface ReadinessItem {
+  id: string;
+  label: string;
   score: number;
-  readiness: ReadinessLevel;
-  readinessLabel: string;
-  risks: string[];
+  yours: string;
+  required: string;
+  action: string;
+}
+
+export interface ReadinessBlock {
+  score: number;
+  level: ReadinessLevel;
+  items: ReadinessItem[];
+}
+
+export interface RouteReadiness {
+  score: number;
+  level: ReadinessLevel;
+  verdict: string;
+  physical: ReadinessBlock;
+  technical: ReadinessBlock;
+  actions: string[];
   plan: WeekBlock[];
-}
-
-export interface SubScores {
-  endurance: number;
-  strength: number;
-  altitude: number;
-}
-
-export interface SummitPrepSubResult {
-  finalScore: number;
-  subScores: SubScores;
-  weights: SubScores;
-  diagnosis: string;
-  readiness: ReadinessLevel;
-  readinessLabel: string;
 }

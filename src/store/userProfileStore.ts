@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { SummitPrepInput } from '../types';
+import { MountainProfile } from '../types';
+import { isCompleteProfile } from '../utils/profileQuestions';
 
 const PROFILE_KEY = 'summitos_profile';
 const ACTIVE_ROUTE_KEY = 'summitos_active_route';
@@ -23,14 +24,16 @@ interface ActiveRoute {
 }
 
 interface UserProfileState {
-  profile: SummitPrepInput | null;
+  profile: MountainProfile | null;
   hasProfile: boolean;
+  /** Answers from the previous questionnaire that are still valid, used to prefill the form */
+  profileDraft: Partial<MountainProfile> | null;
   isLoading: boolean;
   activeRoute: ActiveRoute | null;
   favoriteRouteIds: string[];
   completedRouteIds: string[];
 
-  setProfile: (p: SummitPrepInput) => void;
+  setProfile: (p: MountainProfile) => void;
   clearProfile: () => void;
   loadAll: () => void;
   startRoute: (routeId: string) => void;
@@ -44,6 +47,7 @@ interface UserProfileState {
 export const useUserProfileStore = create<UserProfileState>()((set, get) => ({
   profile: null,
   hasProfile: false,
+  profileDraft: null,
   isLoading: true,
   activeRoute: null,
   favoriteRouteIds: [],
@@ -54,21 +58,30 @@ export const useUserProfileStore = create<UserProfileState>()((set, get) => ({
     const rawRoute = getItem(ACTIVE_ROUTE_KEY);
     const rawFavorites = getItem(FAVORITES_KEY);
     const rawCompleted = getItem(COMPLETED_KEY);
-    const profile = rawProfile ? (JSON.parse(rawProfile) as SummitPrepInput) : null;
+    const stored = rawProfile ? (JSON.parse(rawProfile) as Partial<MountainProfile>) : null;
+    const profile = stored && isCompleteProfile(stored) ? stored : null;
+    const profileDraft = stored && !profile
+      ? {
+          age: stored.age,
+          weightKg: stored.weightKg,
+          packWeightKg: stored.packWeightKg,
+          trainingDaysPerWeek: stored.trainingDaysPerWeek,
+        }
+      : null;
     const activeRoute = rawRoute ? (JSON.parse(rawRoute) as ActiveRoute) : null;
     const favoriteRouteIds = rawFavorites ? (JSON.parse(rawFavorites) as string[]) : [];
     const completedRouteIds = rawCompleted ? (JSON.parse(rawCompleted) as string[]) : [];
-    set({ profile, hasProfile: !!profile, activeRoute, favoriteRouteIds, completedRouteIds, isLoading: false });
+    set({ profile, hasProfile: !!profile, profileDraft, activeRoute, favoriteRouteIds, completedRouteIds, isLoading: false });
   },
 
   setProfile: (p) => {
     setItem(PROFILE_KEY, JSON.stringify(p));
-    set({ profile: p, hasProfile: true });
+    set({ profile: p, hasProfile: true, profileDraft: null });
   },
 
   clearProfile: () => {
     removeItem(PROFILE_KEY);
-    set({ profile: null, hasProfile: false });
+    set({ profile: null, hasProfile: false, profileDraft: null });
   },
 
   startRoute: (routeId) => {

@@ -5,7 +5,7 @@ import L from 'leaflet';
 import { routes } from '../data/routes';
 import { Colors } from '../theme/colors';
 import { filterRoutes } from '../utils/atlasFilters';
-import { calculateScore } from '../utils/summitPrep';
+import { evaluateReadiness } from '../utils/readiness';
 import { useUserProfileStore } from '../store/userProfileStore';
 import { AtlasFilters, TrekRoute } from '../types';
 import { Difficulty } from '../theme/colors';
@@ -58,10 +58,10 @@ export default function AtlasScreen() {
     if (!hasProfile || !profile) return {};
     const map: Record<string, number> = {};
     for (const r of routes) {
-      map[r.id] = calculateScore(profile, r, completedRouteIds, routes).score;
+      map[r.id] = evaluateReadiness(profile, r).score;
     }
     return map;
-  }, [profile, hasProfile, completedRouteIds]);
+  }, [profile, hasProfile]);
 
   const filterApplied = useMemo(
     () => filterRoutes(routes, filters, favoriteRouteIds, profile, completedRouteIds),
