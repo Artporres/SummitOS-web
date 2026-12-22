@@ -72,7 +72,7 @@ export default function TrekBriefScreen() {
         <section style={{ padding: '32px 24px' }}>
           <div style={styles.statsGrid}>
             <StatBlock label="Distancia" value={trek.totalDistance.toString()} unit="KM" />
-            <StatBlock label="Desnivel" value={`${trek.elevationGain > 999 ? (trek.elevationGain / 1000).toFixed(1).replace('.', ',') : trek.elevationGain}`} unit={trek.elevationGain > 999 ? 'K M' : 'M'} />
+            <StatBlock label="Desnivel" value={trek.elevationGain.toLocaleString('es-ES')} unit="M" />
             <StatBlock label="Cota max" value={trek.maxAltitude.toLocaleString('es-ES')} unit="M" />
           </div>
         </section>
@@ -253,7 +253,7 @@ const styles: Record<string, React.CSSProperties> = {
     background: `${Colors.outline_variant}30`, borderRadius: 16, overflow: 'hidden',
   },
   statBlock: {
-    background: Colors.surface, padding: 20,
+    background: Colors.surface, padding: '16px 12px', minWidth: 0,
     display: 'flex', flexDirection: 'column', gap: 4,
   },
   statLabel: {
@@ -261,7 +261,7 @@ const styles: Record<string, React.CSSProperties> = {
     textTransform: 'uppercase' as const, letterSpacing: '0.12em',
   },
   statValue: {
-    fontSize: 28, fontWeight: 700, color: Colors.primary,
+    fontSize: 22, fontWeight: 700, color: Colors.primary,
     fontFamily: 'var(--font-display)', fontVariantNumeric: 'tabular-nums',
     lineHeight: 1,
   },

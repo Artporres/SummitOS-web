@@ -304,7 +304,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
 
   elevCard: {
-    background: Colors.primary_container, borderRadius: 16, padding: 20,
+    background: Colors.surface, border: `1px solid ${Colors.border}`, borderRadius: 16, padding: 20,
     display: 'flex', flexDirection: 'column',
   },
 };
