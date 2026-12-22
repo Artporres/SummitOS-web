@@ -20,17 +20,10 @@ const meters = (n: number) => `${n.toLocaleString('es-ES')} m`;
 export function routeDemands(route: TrekRoute) {
   const dailyGain = route.elevationGain / route.durationDays;
   const dailyKm = route.totalDistance / route.durationDays;
-  const risks = route.keyRisks.join(' | ');
-  const isGlacier = route.type === 'glacier';
+  const { equipment, navigation, remote } = route.requirements;
+  const isGlacier = equipment === 2;
 
-  const needsCrampons = route.keyRisks.some(
-    (r) => /crampones|piolet|glaciad|glaciares inestables|hielo y nieve/i.test(r) && !/invierno|temporada fría/i.test(r),
-  );
-  const poorlyMarked = /orientación|sin sendero|sin señalizar|señalización inconsistente|ruta oficial señalizada/i.test(risks);
-  const needsCompass = isGlacier || /brújula|sin visibilidad|orientación difícil/i.test(risks);
-  const isRemote = /rescate|remot|aislamiento/i.test(risks);
-
-  const autonomy = (route.technicalDifficulty >= 3 ? 2 : route.technicalDifficulty === 2 ? 1 : 0) + (isRemote ? 1 : 0);
+  const autonomy = (route.technicalDifficulty >= 3 ? 2 : route.technicalDifficulty === 2 ? 1 : 0) + (remote ? 1 : 0);
 
   return {
     trainingDays: route.physicalDifficulty,
@@ -39,8 +32,8 @@ export function routeDemands(route: TrekRoute) {
     // Fatigue from back-to-back days is already evident by day five.
     consecutiveDays: Math.min(5, route.durationDays),
     terrain: isGlacier ? 3 : route.technicalDifficulty >= 3 ? 2 : route.technicalDifficulty === 2 ? 1 : 0,
-    navigation: needsCompass ? 2 : poorlyMarked || route.technicalDifficulty >= 3 ? 1 : 0,
-    equipment: isGlacier ? 2 : needsCrampons ? 1 : 0,
+    navigation,
+    equipment,
     autonomy: Math.min(2, autonomy),
     // Below 3,000 m altitude is not a limiting factor for a healthy hiker.
     sleptAltitude: route.maxAltitude < 3000 ? null : route.maxAltitude - 1000,

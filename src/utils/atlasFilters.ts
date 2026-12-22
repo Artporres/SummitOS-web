@@ -65,6 +65,7 @@ export function filterRoutes(
     if (filters.type !== null && route.type !== filters.type) return false;
     if (filters.showFavoritesOnly && !favoriteIds.includes(route.id)) return false;
     if (filters.showCompletedOnly && !completedIds.includes(route.id)) return false;
+    if (filters.showSuitableOnly && route.notice?.level === 'danger') return false;
     if (filters.showSuitableOnly && profile && evaluateReadiness(profile, route).level !== 'green') return false;
     return true;
   });

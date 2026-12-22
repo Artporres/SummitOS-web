@@ -12,11 +12,25 @@ export interface TrekRoute {
   durationDays: number;
   physicalDifficulty: number;
   technicalDifficulty: number;
+  requirements: { equipment: EquipmentLevel; navigation: NavigationLevel; remote: boolean };
   type: RouteType;
   bestSeason: string;
   keyRisks: string[];
   permitsRequired: string[];
   shortDescription: string;
+  /** Set when gain was computed from known altitudes, so the real figure is higher */
+  gainIsMinimum?: boolean;
+  /** Set when the listed stages cover only this section of the trail */
+  stagesSection?: string;
+  notice?: RouteNotice;
+  dataConfidence: 'high' | 'medium' | 'low';
+}
+
+export interface RouteNotice {
+  level: 'danger' | 'warning';
+  text: string;
+  url?: string;
+  checkedAt: string;
 }
 
 export type DurationRange = '1_day' | '2_3_days' | '4_6_days' | '7_plus_days';
@@ -40,13 +54,12 @@ export interface Stage {
   day: number;
   name: string;
   distanceKm: number;
-  elevationGain: number;
-  elevationLoss: number;
+  elevationGain: number | null;
+  elevationLoss: number | null;
   estimatedHours: [number, number];
   accommodation: string;
   highlight: string;
   profile: Array<[number, number]>;
-  waypoints: Array<[number, number]>;
 }
 
 export type TerrainLevel = 0 | 1 | 2 | 3;

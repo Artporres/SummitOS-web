@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { routes } from '../data/routes';
 import { Colors, Difficulty } from '../theme/colors';
 import { useUserProfileStore } from '../store/userProfileStore';
+import { RouteNoticeCard } from '../components/RouteNoticeCard';
 import { levelFor } from '../utils/readiness';
 import { useReadiness } from '../hooks/useReadiness';
 import type { ReadinessBlock, ReadinessLevel, TrekRoute, WeekBlock } from '../types';
@@ -137,6 +138,8 @@ export default function SummitPrepScreen() {
         <button onClick={() => setSelectedRoute(null)} style={styles.backLink}>
           Elegir otra ruta
         </button>
+
+        {selectedRoute.notice && <RouteNoticeCard notice={selectedRoute.notice} />}
 
         {/* Score Ring */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '24px 0', gap: 12 }}>

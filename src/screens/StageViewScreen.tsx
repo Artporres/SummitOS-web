@@ -7,6 +7,8 @@ import { Colors } from '../theme/colors';
 import { Gradients } from '../theme/theme';
 import { Stage } from '../types';
 
+const formatMeters = (m: number | null) => (m === null ? 'sin dato' : `${m.toLocaleString('es-ES')} m`);
+
 export default function StageViewScreen() {
   const { routeId } = useParams<{ routeId: string }>();
   const navigate = useNavigate();
@@ -60,15 +62,14 @@ export default function StageViewScreen() {
         <section style={{ padding: '20px 24px' }}>
           <div style={styles.weatherCard}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <span style={styles.weatherLabel}>CLIMA ACTUAL</span>
+              <span style={styles.weatherLabel}>CLIMA TÍPICO · {weather.currentSeason.toUpperCase()}</span>
               <span className="material-symbols-outlined" style={{ fontSize: 20, color: Colors.tertiary_container }}>cloud</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
-              <span style={styles.weatherTemp}>{w.tempLow}°C</span>
-              <span style={{ fontSize: 13, color: Colors.text_secondary }}>Sensacion {w.tempHigh > 0 ? w.tempLow - 4 : w.tempLow - 8}°C</span>
+              <span style={styles.weatherTemp}>{w.tempLow}°C a {w.tempHigh}°C</span>
             </div>
             <p style={{ fontSize: 13, color: Colors.text_secondary, lineHeight: '19px', margin: '8px 0 0' }}>
-              {w.wind}. {w.notes}
+              {w.wind}. {w.notes} Estimación por zona y estación, no es una previsión.
             </p>
           </div>
         </section>
@@ -104,7 +105,7 @@ export default function StageViewScreen() {
             </p>
             {stage.accommodation && (
               <p style={{ ...styles.terrainText, marginTop: 16 }}>
-                Alojamiento: {stage.accommodation}. Distancia total de {stage.distanceKm} km con un desnivel positivo de +{stage.elevationGain.toLocaleString()} m y negativo de -{stage.elevationLoss.toLocaleString()} m. Tiempo estimado: {stage.estimatedHours[0]}-{stage.estimatedHours[1]} horas.
+                Alojamiento: {stage.accommodation}. Distancia: {stage.distanceKm.toLocaleString('es-ES')} km. Subida: {formatMeters(stage.elevationGain)}. Bajada: {formatMeters(stage.elevationLoss)}. Tiempo estimado: {stage.estimatedHours[0]}-{stage.estimatedHours[1]} horas.
               </p>
             )}
           </div>
@@ -118,11 +119,14 @@ export default function StageViewScreen() {
                 Elevation Dynamics
               </h2>
               <span style={{ fontSize: 11, fontWeight: 700, color: Colors.text_secondary, textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginTop: 4 }}>
-                ASCENSO TOTAL: +{stage.elevationGain.toLocaleString()} M | COTA MAX: {peakAlt.toLocaleString()} M
+                ASCENSO: {formatMeters(stage.elevationGain)} | COTA MAX: {peakAlt.toLocaleString()} M
               </span>
               <div style={{ marginTop: 16 }}>
                 <ElevationBarChart profile={stage.profile} />
               </div>
+              <span style={{ fontSize: 12, color: Colors.text_secondary, marginTop: 8 }}>
+                Perfil esquemático entre puntos conocidos: no recoge todos los repechos.
+              </span>
             </div>
           </section>
         )}

@@ -35,7 +35,7 @@ export default function ProfileScreen() {
   const badge = getLevelBadge(completedRoutes.length);
   const reach = useMemo(() => {
     if (!profile) return null;
-    const results = routes.map((r) => evaluateReadiness(profile, r));
+    const results = routes.filter((r) => r.notice?.level !== 'danger').map((r) => evaluateReadiness(profile, r));
     return {
       ready: results.filter((r) => r.level === 'green').length,
       physical: results.filter((r) => r.physical.level === 'green').length,

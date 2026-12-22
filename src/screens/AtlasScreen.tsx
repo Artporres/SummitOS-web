@@ -104,7 +104,7 @@ export default function AtlasScreen() {
           const hasScore = hasProfile && score !== undefined;
           const isFav = favoriteRouteIds.includes(route.id);
           const isDone = completedRouteIds.includes(route.id);
-          const color = isDone ? Colors.success : isFav ? Colors.favorite : hasScore ? scoreColor(score) : Colors.primary;
+          const color = route.notice?.level === 'danger' ? Colors.danger : isDone ? Colors.success : isFav ? Colors.favorite : hasScore ? scoreColor(score) : Colors.primary;
 
           return (
             <Marker

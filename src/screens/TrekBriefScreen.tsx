@@ -1,6 +1,8 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { routes } from '../data/routes';
 import { stagesByRoute } from '../data/stages';
+import { routeSources } from '../data/routeSources';
+import { RouteNoticeCard } from '../components/RouteNoticeCard';
 import { Colors, Difficulty } from '../theme/colors';
 import { Gradients } from '../theme/theme';
 import { useUserProfileStore } from '../store/userProfileStore';
@@ -10,6 +12,8 @@ const TYPE_LABELS: Record<string, string> = {
   alpine: 'Alpino', highland: 'Altiplano', volcanic: 'Volcanico',
   glacier: 'Glaciar', jungle: 'Selva', coastal: 'Costero',
 };
+
+const CONFIDENCE_LABELS = { high: 'alta', medium: 'media', low: 'baja' } as const;
 
 export default function TrekBriefScreen() {
   const { routeId } = useParams<{ routeId: string }>();
@@ -68,13 +72,20 @@ export default function TrekBriefScreen() {
 
       {/* Scrollable content */}
       <div style={styles.scroll}>
+        {trek.notice && (
+          <section style={{ padding: '24px 24px 0' }}><RouteNoticeCard notice={trek.notice} /></section>
+        )}
         {/* Editorial Stats Grid */}
         <section style={{ padding: '32px 24px' }}>
           <div style={styles.statsGrid}>
-            <StatBlock label="Distancia" value={trek.totalDistance.toString()} unit="KM" />
+            <StatBlock label="Distancia" value={trek.totalDistance.toLocaleString('es-ES')} unit="KM" />
             <StatBlock label="Desnivel" value={trek.elevationGain.toLocaleString('es-ES')} unit="M" />
             <StatBlock label="Cota max" value={trek.maxAltitude.toLocaleString('es-ES')} unit="M" />
           </div>
+          <p style={styles.dataNote}>
+            {trek.durationDays} {trek.durationDays === 1 ? 'día' : 'días'} · Datos con confianza {CONFIDENCE_LABELS[trek.dataConfidence]}
+            {trek.gainIsMinimum && '. Desnivel mínimo, calculado con altitudes: la subida real es mayor'}
+          </p>
         </section>
 
         {/* The Brief */}
@@ -92,6 +103,9 @@ export default function TrekBriefScreen() {
                 {stages.length} {stages.length === 1 ? 'etapa' : 'etapas'}
               </span>
             </div>
+            {trek.stagesSection && (
+              <p style={{ ...styles.dataNote, margin: '-8px 0 16px' }}>Solo un tramo de la ruta: {trek.stagesSection}.</p>
+            )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {stages.map((stage, i) => (
                 <StageTimelineItem
@@ -101,6 +115,19 @@ export default function TrekBriefScreen() {
                   isFirst={i === 0}
                   isLast={i === stages.length - 1}
                 />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {routeSources[trek.id] && (
+          <section style={{ padding: '0 24px 32px' }}>
+            <h2 style={styles.overline}>Fuentes de los datos</h2>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
+              {routeSources[trek.id].map((url) => (
+                <a key={url} href={url} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: Colors.text_secondary }}>
+                  {new URL(url).hostname.replace('www.', '')}
+                </a>
               ))}
             </div>
           </section>
@@ -124,7 +151,7 @@ function buildBriefText(trek: typeof routes[0]): string {
   let text = trek.shortDescription;
 
   if (trek.keyRisks.length > 0) {
-    text += ` Riesgos principales: ${trek.keyRisks.join(', ').toLowerCase()}.`;
+    text += ` Riesgos principales: ${trek.keyRisks.map((r) => r.charAt(0).toLowerCase() + r.slice(1)).join('; ')}.`;
   }
 
   if (trek.permitsRequired.length > 0) {
@@ -274,6 +301,7 @@ const styles: Record<string, React.CSSProperties> = {
     textTransform: 'uppercase' as const, letterSpacing: '0.12em',
     margin: '0 0 12px', fontFamily: 'var(--font-display)',
   },
+  dataNote: { fontSize: 13, lineHeight: 1.5, color: Colors.text_secondary, margin: '12px 0 0' },
   briefText: {
     fontSize: 15, color: Colors.text_secondary, lineHeight: '24px', margin: 0,
   },
