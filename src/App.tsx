@@ -1,18 +1,21 @@
 import { useEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { useUserProfileStore } from './store/userProfileStore';
 import { TabBar } from './components/TabBar';
 import AtlasScreen from './screens/AtlasScreen';
-import TrekBriefScreen from './screens/TrekBriefScreen';
-import StageViewScreen from './screens/StageViewScreen';
 import MyRoutesScreen from './screens/MyRoutesScreen';
-import SummitPrepScreen from './screens/SummitPrepScreen';
+import NotFound from './screens/NotFound';
 import ProfileScreen from './screens/ProfileScreen';
 import ProfileEditScreen from './screens/ProfileEditScreen';
+import RouteScreen from './screens/RouteScreen';
+import StageScreen from './screens/StageScreen';
 
 export default function App() {
   const loadAll = useUserProfileStore((s) => s.loadAll);
+  const isLoading = useUserProfileStore((s) => s.isLoading);
   useEffect(() => { loadAll(); }, [loadAll]);
+  // Saved data is read at once; without it every screen would first show its empty version.
+  if (isLoading) return null;
 
   return (
     <HashRouter>
@@ -21,17 +24,26 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Navigate to="/atlas" replace />} />
             <Route path="/atlas" element={<AtlasScreen />} />
-            <Route path="/route/:routeId" element={<TrekBriefScreen />} />
-            <Route path="/route/:routeId/stages" element={<StageViewScreen />} />
+            <Route path="/route/:routeId" element={<RouteScreen section="route" />} />
+            <Route path="/route/:routeId/stages" element={<RouteScreen section="stages" />} />
+            <Route path="/route/:routeId/stages/:day" element={<StageScreen />} />
+            <Route path="/route/:routeId/prep" element={<RouteScreen section="prep" />} />
             <Route path="/my-routes" element={<MyRoutesScreen />} />
-            <Route path="/prep" element={<SummitPrepScreen />} />
-            <Route path="/prep/:routeId" element={<SummitPrepScreen />} />
             <Route path="/profile" element={<ProfileScreen />} />
             <Route path="/profile/edit" element={<ProfileEditScreen />} />
+            {/* Addresses from previous versions */}
+            <Route path="/prep" element={<Navigate to="/my-routes" replace />} />
+            <Route path="/prep/:routeId" element={<OldPrepAddress />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </div>
         <TabBar />
       </div>
     </HashRouter>
   );
+}
+
+function OldPrepAddress() {
+  const { routeId } = useParams();
+  return <Navigate to={`/route/${routeId}/prep`} replace />;
 }

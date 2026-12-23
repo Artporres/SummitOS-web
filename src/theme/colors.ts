@@ -41,6 +41,11 @@ export const Colors = {
   warning:                '#D97706',
   favorite:               '#2563EB',
 
+  // ── Accessible text: orange and amber fail contrast with white ─────────────
+  on_cta:                 '#2E0D00',   // Text on the orange button
+  warning_text:           '#9A4D06',   // Amber text on light surfaces
+  on_primary_muted:       '#C6D0C8',   // Secondary text on dark green
+
   // ── Legacy aliases ────────────────────────────────────────────────────────
   bg:            '#F8F9F7',
   text:          '#111813',
@@ -50,10 +55,5 @@ export const Colors = {
   accent:        '#E1753D',
 } as const;
 
-const DIFF_LABELS = ['', 'Facil', 'Moderada', 'Exigente', 'Dificil', 'Extrema'];
-const DIFF_COLORS = ['', '#2E6F40', '#D97706', '#E1753D', '#DC2626', '#7F1D1D'];
-
-export const Difficulty = {
-  label: (n: number): string => DIFF_LABELS[n] ?? 'Desconocida',
-  color: (n: number): string => DIFF_COLORS[n] ?? Colors.on_surface_variant,
-};
+export const LEVEL_COLORS = { green: Colors.success, orange: Colors.warning, red: Colors.danger } as const;
+export const LEVEL_TEXT_COLORS = { green: Colors.success, orange: Colors.warning_text, red: Colors.danger } as const;

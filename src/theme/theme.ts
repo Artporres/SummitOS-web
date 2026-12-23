@@ -1,4 +1,4 @@
-export { Colors, Difficulty } from './colors';
+export { Colors } from './colors';
 
 export const Spacing = {
   xs:  4,
@@ -13,11 +13,4 @@ export const Radius = {
   button: 12,
   card:   16,
   sheet:  24,
-} as const;
-
-export const Gradients = {
-  hero:      ['#061b0e', '#041208', '#061b0e'] as const,
-  enRuta:    ['#041208', '#0a2618', '#041208'] as const,
-  cta:       ['#061b0e', '#1a3d28'] as const,
-  ctaBurnt:  ['#2e0d00', '#e1753d'] as const,
 } as const;

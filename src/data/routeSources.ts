@@ -13,6 +13,7 @@ export const routeSources: Record<string, string[]> = {
     'https://www.montanapegaso.es/carteles/2024/Peru2024_mapa.pdf',
     'https://huayhuash.com/huayhuash_circuit.html',
     'https://iantaylortrekking.com/blog/daily-distances-on-the-huayhuash-circuit-trek/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'torres-del-paine-w': [
     'https://parquetorresdelpaine.cl/wp-content/uploads/2021/11/Mapa-trekking-2020.pdf',
@@ -22,6 +23,7 @@ export const routeSources: Record<string, string[]> = {
     'https://iantaylortrekking.com/patagonia/torres-del-paine-w-trek/',
     'https://fr.wikiloc.com/waypoints/MunsZT/refugio-chileno',
     'https://www.komoot.com/highlight/310916',
+    'https://www.openstreetmap.org/copyright',
   ],
   'fitz-roy': [
     'https://argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_espanol.pdf',
@@ -59,6 +61,7 @@ export const routeSources: Record<string, string[]> = {
     'https://www.visorando.com/en/walk-sigchos-isinlivi/',
     'https://www.hikingproject.com/trail/7051898',
     'https://www.muchbetteradventures.com/magazine/quilotoa-loop-guide/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'colca-canyon-trek': [
     'https://www.visorando.com/randonnee-trek-du-canyon-du-colca-au-perou/',
@@ -70,6 +73,7 @@ export const routeSources: Record<string, string[]> = {
     'https://sphere-blackbird-fph6.squarespace.com/blog/o-circuit-trail-guide',
     'https://torresdelpaine.com/en/programa/o-circuit/',
     'https://www.swoop-patagonia.com/torres-del-paine-circuit-trek/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'inca-jungle-trail': [
     'https://howlanders.com/en/tours-peru/cusco/inca-jungle-machu-picchu',
@@ -85,6 +89,7 @@ export const routeSources: Record<string, string[]> = {
   'wonderland-trail': [
     'https://www.nps.gov/mora/planyourvisit/the-wonderland-trail.htm',
     'https://hikewithryan.com/wonderland-trail-backpacking/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'enchantments-traverse': [
     'https://www.theoutbound.com/washington/backpacking/backpack-the-enchantments',
@@ -98,12 +103,14 @@ export const routeSources: Record<string, string[]> = {
     'https://stingynomads.com/west-coast-trail-canada/',
     'https://offtracktravel.ca/west-coast-trail-itineraries/',
     'https://happiestoutdoors.ca/west-coast-trail-sections',
+    'https://www.openstreetmap.org/copyright',
   ],
   'lost-coast-trail': [
     'https://backpackers-review.com/trip-reports/lost-coast-trail',
     'https://www.blm.gov/visit/lost-coast-trail',
     'https://hikingproject.com/trail/7011796/lost-coast-trail-north-mattole-black-sands-beach',
     'https://hikingguy.com/hiking-trails/northern-california-hikes/how-to-hike-the-lost-coast-trail/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'appalachian-smokies': [
     'https://cnyhiking.com/ATinGSMNP.htm',
@@ -131,11 +138,13 @@ export const routeSources: Record<string, string[]> = {
     'https://scotlandsgreattrails.com/trail/west-highland-way/',
     'https://en.wikipedia.org/wiki/West_Highland_Way',
     'https://api.open-meteo.com/v1/elevation',
+    'https://www.openstreetmap.org/copyright',
   ],
   'cape-wrath-trail': [
     'https://outestapp.com/cape-wrath-trail/',
     'https://outestapp.com/cape-wrath-trail/stages/barrisdale-morvich/',
     'https://www.capewrathtrailguide.org/route',
+    'https://www.openstreetmap.org/copyright',
   ],
   'tour-mont-blanc': [
     'https://www.visorando.com/en/walk-tour-mont-blanc-in-11-stages/',
@@ -155,6 +164,7 @@ export const routeSources: Record<string, string[]> = {
     'https://gr20-infos.com/en/stages/',
     'https://gr20-infos.com/en/refuges/',
     'https://gr20-infos.com/en/stages/stage4/',
+    'https://gr20-infos.com/en/stages/stage16/',
     'https://fr.wikipedia.org/wiki/Sentier_de_grande_randonn%C3%A9e_20',
     'https://www.horizonrando.fr/corse/gr20-etape-3/',
   ],
@@ -167,10 +177,12 @@ export const routeSources: Record<string, string[]> = {
     'https://www.trailhiking.com.au/planning-guides/guide-to-the-walkers-haute-route/',
     'https://www.refuges.info/point/1571/refuge-garde/cabane-de-Prafleuri-CAS/en/',
     'https://geocoding-api.open-meteo.com/v1/search?name=Gruben',
+    'https://www.openstreetmap.org/copyright',
   ],
   'laugavegur': [
     'https://bookatrekking.com/en/blog/laugavegur-trail/',
     'https://www.fi.is/en/hiking-trails/trails/view/laugavegur',
+    'https://www.openstreetmap.org/copyright',
   ],
   'kungsleden': [
     'https://www.swedishtouristassociation.com/trails/abisko-nikkaluokta/',
@@ -181,6 +193,7 @@ export const routeSources: Record<string, string[]> = {
     'https://www.cicerone.co.uk/alta-via-1-dolomites-a-complete-planning-guide',
     'https://en.wikipedia.org/wiki/Alta_Via_1',
     'https://www.openstreetmap.org/way/200218638',
+    'https://www.openstreetmap.org/copyright',
   ],
   'camino-santiago-frances': [
     'https://www.alberguescaminosantiago.com/camino-frances/etapas/',
@@ -188,17 +201,20 @@ export const routeSources: Record<string, string[]> = {
     'https://viajecaminodesantiago.com/camino-frances/',
     'https://www.senditur.com/multimedia/rutas/62/pdf/Etapa_15_Carrion_de_los_Condes-San_Nicolas_del_Real_Camino.SENDITUR.pdf',
     'https://www.senditur.com/es/ruta/etapa-01-saint-jean-pied-de-port-roncesvalles',
+    'https://www.openstreetmap.org/copyright',
   ],
   'camino-portugues-central': [
     'https://www.alberguescaminosantiago.com/camino-portugues/etapa-pontevedra-caldas-de-reis/',
     'https://www.alberguescaminosantiago.com/camino-portugues/etapa-caldas-de-reis-padron/',
     'https://www.outdooractive.com/en/route/pilgrim-walk/galicia/portuguese-way-inland-.-stage-12.-padron-santiago-de-compostela/808040528/',
     'https://camino-mio.com/tools/stages/camino-portugues-central/padron-to-santiago-de-compostela',
+    'https://www.openstreetmap.org/copyright',
   ],
   'camino-portugues-costa': [
     'https://stingynomads.com/wp-content/uploads/2026/09/Portuguese-Coastal-Route-from-Vigo.pdf',
     'https://www.alberguescaminosantiago.com/camino-portugues/etapa-padron-santiago-de-compostela/',
     'https://www.alberguescaminosantiago.com/camino-portugues-por-la-costa/guia-etapas/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'camino-ingles': [
     'https://www.alberguescaminosantiago.com/camino-ingles/etapas/etapa-la-coruna-hospital-de-bruma/',
@@ -206,6 +222,7 @@ export const routeSources: Record<string, string[]> = {
     'https://www.alberguescaminosantiago.com/camino-ingles/etapas/etapa-sigueiro-santiago-de-compostela/',
     'https://www.gronze.com/etapa/sergude/hospital-bruma/al-loro',
     'https://api.open-meteo.com/v1/elevation',
+    'https://www.openstreetmap.org/copyright',
   ],
   'camino-primitivo-parcial': [
     'https://santiagoways.com/es/camino-primitivo-etapas/',
@@ -216,6 +233,7 @@ export const routeSources: Record<string, string[]> = {
     'https://viajecaminodesantiago.com/camino-primitivo/ferreira-melide/',
     'https://www.alberguescaminosantiago.com/camino-frances/monte-gozo/',
     'https://geocoding-api.open-meteo.com/v1/search',
+    'https://www.openstreetmap.org/copyright',
   ],
   'camino-sanabres': [
     'https://www.alberguescaminosantiago.com/camino-sanabres/guia-etapas/',
@@ -224,12 +242,14 @@ export const routeSources: Record<string, string[]> = {
     'https://admin.wisepilgrim.com/spain/via-de-la-plata/pontevedra/castro-dozon',
     'https://admin.wisepilgrim.com/spain/via-de-la-plata/ourense/vilarello',
     'https://viajecaminodesantiago.com/camino-sanabres/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'pennine-way': [
     'https://www.komoot.com/collection/887503',
     'https://www.macsadventure.com/holiday-1973/pennine-way-complete-18-days-and-17-nights/',
     'https://en.wikivoyage.org/wiki/Pennine_Way',
     'https://www.cicerone.co.uk/intro-pennine-way-uks-toughest-national-trail',
+    'https://www.openstreetmap.org/copyright',
   ],
   'coast-to-coast-uk': [
     'https://walkingclub.org.uk/long-distance-path/wainwright-coast-to-coast',
@@ -239,14 +259,17 @@ export const routeSources: Record<string, string[]> = {
     'https://en.wikipedia.org/wiki/Lion_Inn',
     'https://geocoding-api.open-meteo.com/v1/search',
     'https://api.open-meteo.com/v1/elevation',
+    'https://www.openstreetmap.org/copyright',
   ],
   'gr11-pyrenees': [
     'https://travesiapirenaica.com/gr11/gr11.php',
+    'https://www.openstreetmap.org/copyright',
   ],
   'haute-randonnee-pyreneenne': [
     'https://travesiapirenaica.com/en/high-pyrenean-route/',
     'https://en.wikivoyage.org/wiki/Pyrenean_High_Route',
     'https://fr.wikipedia.org/wiki/Haute_randonn%C3%A9e_pyr%C3%A9n%C3%A9enne',
+    'https://www.openstreetmap.org/copyright',
   ],
   'tour-des-ecrins': [
     'https://geotrek-admin.ecrins-parcnational.fr/api/fr/treks/937571/gr54-tour-de-loisans-et-des-ecrins.pdf?portal=4',
@@ -272,10 +295,12 @@ export const routeSources: Record<string, string[]> = {
     'https://trekopedia.com/trail-lycian-way/',
     'https://en.wikivoyage.org/wiki/Lycian_Way',
     'https://www.outdoorhaber.com/wp-content/uploads/2020/03/likya-yolu-4-alinca-gey-bel.pdf',
+    'https://www.openstreetmap.org/copyright',
   ],
   'rota-vicentina': [
     'https://bookatrekking.com/en/trek/full-fishermans-trail-13-days-including-accommodation/',
     'https://www.rotavicentina.com/en/fishermens-trail',
+    'https://www.openstreetmap.org/copyright',
   ],
   'via-dinarica': [
     'https://trail.viadinarica.com/en/route/long-distance-hiking-trail/via-dinarica-white-trail/17291189/',
@@ -289,6 +314,7 @@ export const routeSources: Record<string, string[]> = {
     'https://trail.viadinarica.com/en/route/mountain-tour/via-dinarica-hr-w-15-southern-velebit-ii-to-stap/15966597/',
     'https://trail.viadinarica.com/en/route/mountain-tour/via-dinarica-hr-w-16-southern-velebit-iii-to-struge/15966765/',
     'https://trail.viadinarica.com/en/route/mountain-tour/via-dinarica-hr-w-17-nacionalni-park-paklenica/15966852/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'transylvania-ridge': [
     'https://keadventure.com/holidays/romania-trekking-transylvania-bucharest-brasov',
@@ -328,6 +354,7 @@ export const routeSources: Record<string, string[]> = {
     'https://bookatrekking.com/fr/trek/tour-complet-du-queyras-gr58-9-jours/',
     'https://www.envie-de-queyras.com/guide/itineraires/gr58-tour-du-queyras/',
     'https://toporando.fr/?p=46',
+    'https://www.openstreetmap.org/copyright',
   ],
   'faroe-islands-trail': [
     'https://visitfaroeislands.com/en/whatson/hiking/hike/torshavn-kirkjubour0?lang=en',
@@ -336,6 +363,7 @@ export const routeSources: Record<string, string[]> = {
     'https://visitfaroeislands.com/en/whatson/hiking/hike/funningur-eidi0?lang=en',
     'https://visitfaroeislands.com/en/whatson/hiking/hike/klaksvik-klakkur?lang=en',
     'https://indico.nbi.ku.dk/event/1675/attachments/3961/6208/VFI_Hiking_UK_HQcompressed-2.pdf',
+    'https://www.openstreetmap.org/copyright',
   ],
   'mount-olympus-trek': [
     'https://www.explore-share.com/trip/olympus-summit-guided-hike-mytikas',
@@ -346,6 +374,7 @@ export const routeSources: Record<string, string[]> = {
     'https://dlib.si/stream/URN:NBN:SI:DOC-TNCEDYV8/ecbb39fc-59db-4b4c-b2cb-91b0a2be7eea/EPUB',
     'https://dlib.si/stream/URN:NBN:SI:DOC-JY0G5PD6/8e295036-d02e-4b18-88d6-ea6f2b0e1867/EPUB',
     'https://www.slovenia.info/en/stories/slovenian-mountain-trail',
+    'https://www.openstreetmap.org/copyright',
   ],
   'kilimanjaro-lemosho': [
     'https://www.ultimatekilimanjaro.com/lemosho-route/',
@@ -359,6 +388,7 @@ export const routeSources: Record<string, string[]> = {
     'https://www.10adventures.com/tour/complete-toubkal-circuit-trek',
     'https://www.tourhq.com/tours/16113/6-day-trek-to-mt-toubkal-summit-from-marrakech',
     'https://iantaylortrekking.com/mount-toubkal/toubkal-circuit-trek/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'simien-mountains-trek': [
     'https://www.atlasandboots.com/travel-blog/simien-mountains-trek/',
@@ -373,6 +403,7 @@ export const routeSources: Record<string, string[]> = {
     'https://www.walkopedia.net/best-world-walks/South-Africa/North-Drakensberg-Traverse',
     'https://www.vertical-endeavour.com/forum/drakensberg-hikes-traverses/55448-sentinel-car-park-to-cathedral-peak-northern-berg-escarpment-traverse.html?start=200',
     'https://peakhigh.co.za/mini-traverse/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'atlas-m-goun-circuit': [
     'https://www.altituderando.com/Ascension-du-djebel-M-Goun-4071m-en-3-jours-depuis-la-vallee-des-Ait-Bougmez',
@@ -395,11 +426,13 @@ export const routeSources: Record<string, string[]> = {
     'https://stingynomads.com/annapurna-circuit-trek-itinerary/',
     'https://www.visorando.com/en/walk-manang-stupa-manang/',
     'https://www.acethehimalaya.com/acclimatization-hikes-from-manang/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'everest-base-camp': [
     'https://triptins.com/everest-base-camp-trek-distance/',
     'https://www.hopnepal.com/blog/permits-for-everest-base-camp-trek',
     'https://nominatim.openstreetmap.org/search?q=Everest+Base+Camp%2C+Nepal&format=json',
+    'https://www.openstreetmap.org/copyright',
   ],
   'langtang-valley-trek': [
     'https://stingynomads.com/langtang-trek-nepal-itinerary',
@@ -410,21 +443,25 @@ export const routeSources: Record<string, string[]> = {
     'https://www.weseektravel.com/manaslu-circuit-itinerary/',
     'https://www.magicalnepal.com/travel-guide/manaslu/manaslu-circuit-trek-distance/',
     'https://followalice.com/adventure-trips/manaslu-circuit/posts/manaslu-circuit-trek-route-a-detailed-day-by-day-itinerary',
+    'https://www.openstreetmap.org/copyright',
   ],
   'three-passes-trek': [
     'https://triptins.com/three-passes-trek/',
     'https://www.weseektravel.com/three-passes-trek-itinerary/',
     'https://himalayan360.com/trip/everest-three-high-pass-trek/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'upper-mustang-trail': [
     'https://www.gulliver.it/?p=461178',
     'https://himalayan-masters.com/trip/upper-mustang-trek/',
     'https://kathmandupost.com/money/2025/11/20/nepal-scraps-500-upper-mustang-trekking-fee-for-foreigners-sets-50-daily',
+    'https://www.openstreetmap.org/copyright',
   ],
   'markha-valley-trek': [
     'https://www.ju-lehadventure.com/trekking-ladakh/markha-valley-from-spituk',
     'https://indiahikes.com/documented-trek/markha-valley-trek',
     'https://www.outlooktraveller.com/experiences/adventure/up-above-the-world-so-high',
+    'https://www.openstreetmap.org/copyright',
   ],
   'chadar-frozen-river': [
     'https://www.himalayanhigh.in/chadar-trek',
@@ -460,11 +497,13 @@ export const routeSources: Record<string, string[]> = {
     'https://hikesinjapan.yamakei-online.com/course/183.php',
     'https://visitwakayama.jp/en/itineraries/detail_151.html',
     'https://api.open-meteo.com/v1/elevation',
+    'https://www.openstreetmap.org/copyright',
   ],
   'nakasendo-trail': [
     'https://ridgelineimages.com/hiking/nakasendo-kiso-valley-a-complete-5-day-walking-guide/',
     'https://nominatim.openstreetmap.org/',
     'https://api.open-meteo.com/v1/elevation',
+    'https://www.openstreetmap.org/copyright',
   ],
   'fann-mountains-trek': [
     'https://www.atlasandboots.com/travel-blog/trekking-fann-mountains-tajikistan/',
@@ -475,6 +514,7 @@ export const routeSources: Record<string, string[]> = {
     'https://hikingkyrgyzstan.com/best-hikes-in-kyrgyzstan/best-multi-day-hike-in-kyrgyzstan',
     'https://horizonguides.com/trips/kg-ak-suu',
     'https://fastestknowntime.com/route/ak-su-traverse',
+    'https://www.openstreetmap.org/copyright',
   ],
   'chomolhari-trek': [
     'https://www.tibettravel.org/bhutan-tour/jomolhari-trek-guide.html',
@@ -511,6 +551,7 @@ export const routeSources: Record<string, string[]> = {
     'https://wildernessmag.co.nz/trip/milford-track-fiordland-national-park/',
     'https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/huts/mintaro-hut/',
     'https://api.open-meteo.com/v1/elevation',
+    'https://www.openstreetmap.org/copyright',
   ],
   'routeburn-track': [
     'https://dxcprod.doc.govt.nz/globalassets/documents/parks-and-recreation/tracks-and-walks/southland/routeburn-track-guide.pdf',
@@ -531,6 +572,7 @@ export const routeSources: Record<string, string[]> = {
     'https://www.doc.govt.nz/globalassets/documents/parks-and-recreation/tracks-and-walks/southland/kepler-track-walking-guide-brochure.pdf',
     'https://walkmyworld.com/posts/the-kepler-track',
     'https://summitpost.org/kepler-track/160194',
+    'https://www.openstreetmap.org/copyright',
   ],
   'overland-track': [
     'https://parks.tas.gov.au/explore-our-parks/cradle-mountain/overland-track/overland-track-walk-notes',
@@ -545,6 +587,7 @@ export const routeSources: Record<string, string[]> = {
     'https://bison-amphibian-96d5.squarespace.com/larapinta-trail-redbank-gorge-to-ormiston-gorge/finke-river-to-ormiston-gorge',
     'https://www.trailhiking.com.au/larapinta-trail',
     'https://api.open-meteo.com/v1/elevation',
+    'https://www.openstreetmap.org/copyright',
   ],
   'gr10-pyrenees-section': [
     'https://en.wikivoyage.org/wiki/GR_10',
@@ -571,26 +614,31 @@ export const routeSources: Record<string, string[]> = {
     'https://www.hikingproject.com/trail/7011036/ct-segment-23-carson-saddle-to-stony-pass',
     'https://en.wikipedia.org/wiki/Stony_Pass',
     'https://www.wikipedia.org/wiki/Marshall_Pass',
+    'https://www.openstreetmap.org/copyright',
   ],
   'ireland-wicklow-way': [
     'https://filestore.cicerone.co.uk/assets/1050_wicklow-way-web-pdf-2021.pdf',
     'https://en.wikipedia.org/wiki/Wicklow_Way',
     'https://walkwicklow.pages.dev/itineraries/wicklow-way-in-a-week',
+    'https://www.openstreetmap.org/copyright',
   ],
   'iceland-hornstrandir': [
     'https://57hours.com/adventure/womens-hornstrandir-hiking-tour/',
     'https://boreaadventures.com/tours/lost-fjords',
     'https://co2.ust.is/english/visiting-iceland/protected-areas/westfjords/hornstrandir/hiking-trails/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'georgian-caucasus-trail': [
     'https://caucasus-trekking.com/treks/omaloshatili',
     'https://caucasus-trekking.com/treks/shatilijuta',
     'https://bulguides.com/wp-content/uploads/2024/11/13-day-walking-Tusheti-to-Kazbek.pdf',
+    'https://www.openstreetmap.org/copyright',
   ],
   'k2-basecamp-trek': [
     'https://iantaylortrekking.com/blog/daily-distances-on-the-k2-base-camp-trek/',
     'https://en.wikivoyage.org/wiki/K2_base_camp_trek',
     'https://www.cknp.org/k2-base-camp-trek-guide/',
+    'https://www.openstreetmap.org/copyright',
   ],
   'kangchenjunga-base-camp': [
     'https://himalayan360.com/trip/kanchenjunga-north-base-camp-trek/',
@@ -614,6 +662,7 @@ export const routeSources: Record<string, string[]> = {
     'https://no.wikipedia.org/wiki/Sandhaug',
     'https://no.wikipedia.org/wiki/Litlos',
     'https://nn.wikipedia.org/wiki/Haukeliseter',
+    'https://www.openstreetmap.org/copyright',
   ],
   'ireland-kerry-way': [
     'https://bookatrekking.com/en/trek/kerry-way-full-experience-11-days-including-accommodation/',
@@ -628,6 +677,7 @@ export const routeSources: Record<string, string[]> = {
     'https://www.pilegrimsleden.no/en/tours/oppdal-trondheim',
     'https://www.komoot.com/de-de/collection/3150087/-von-oslo-nach-trondheim-auf-dem-olavsweg-in-norwegen',
     'https://fastestknowntime.com/route/gudbrandsdalsleden-oslo-trondheim-hamar',
+    'https://www.openstreetmap.org/copyright',
   ],
   'tour-du-mont-viso': [
     'https://www.visorando.com/randonnee-tour-du-mt-viso-en-5-jours/',
@@ -701,6 +751,7 @@ export const routeSources: Record<string, string[]> = {
   'saxon-switzerland-traverse': [
     'https://www.saechsische-schweiz.de/wanderungen/malerweg-etappe-2-stadt-wehlen-hohnstein',
     'https://www.saechsische-schweiz.de/wanderungen/malerweg-etappe-3-hohnstein-altendorf',
+    'https://www.openstreetmap.org/copyright',
   ],
   'madeira-pico-traverse': [
     'https://visitmadeira.com/en/what-to-do/nature-seekers/activities/hiking/pr-31-caminho-real-do-monte/',
@@ -810,6 +861,7 @@ export const routeSources: Record<string, string[]> = {
     'https://www.active-escapes.co.za/drakensberg/hiking/ampthitheatre-slackpacker/',
     'https://www.walksinafrica.co.uk/drakensberg-amphitheatre/',
     'https://drakensberghikes.com/directory/hikes/chain-ladder-pass-tugela-falls-and-beacon-buttress-gully',
+    'https://www.openstreetmap.org/copyright',
   ],
   'mount-kenya-sirimon-chogoria': [
     'https://bookatrekking.com/en/trek/sirimon-chogoria-route-4-days/',

@@ -1,10 +1,10 @@
 import { routes } from '../data/routes';
 import type { MyRoute, RouteStatus, TrekRoute } from '../types';
 
-export const STATUS_OPTIONS: { value: RouteStatus; label: string; icon: string }[] = [
-  { value: 'saved', label: 'Guardada', icon: 'bookmark' },
-  { value: 'planned', label: 'Preparando', icon: 'hiking' },
-  { value: 'completed', label: 'Completada', icon: 'check_circle' },
+export const STATUS_OPTIONS: { value: RouteStatus; label: string; hint: string }[] = [
+  { value: 'saved', label: 'Guardada', hint: 'Me interesa para más adelante' },
+  { value: 'planned', label: 'Preparando', hint: 'Es mi próximo objetivo' },
+  { value: 'completed', label: 'Hecha', hint: 'Ya la he terminado' },
 ];
 
 export type MyRoutes = Record<string, MyRoute>;

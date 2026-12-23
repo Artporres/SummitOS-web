@@ -1,3 +1,4 @@
+import { formatMeters } from './format';
 import {
   MountainProfile, ReadinessBlock, ReadinessItem, ReadinessLevel, RouteReadiness, TrekRoute, WeekBlock,
 } from '../types';
@@ -7,14 +8,13 @@ import {
   OUTING_OPTIONS, SLEPT_ALTITUDE_OPTIONS, TERRAIN_OPTIONS, exceedsGain, exceedsHours, optionLabel,
 } from './profileQuestions';
 
-const GREEN = 70;
+export const READY_SCORE = 70;
 const ORANGE = 45;
 
 export function levelFor(score: number): ReadinessLevel {
-  return score >= GREEN ? 'green' : score >= ORANGE ? 'orange' : 'red';
+  return score >= READY_SCORE ? 'green' : score >= ORANGE ? 'orange' : 'red';
 }
 
-const meters = (n: number) => `${n.toLocaleString('es-ES')} m`;
 
 // ── What the route demands ──────────────────────────────────────────────────
 
@@ -69,7 +69,7 @@ const ratioScore = (yours: number, required: number) =>
   Math.round(Math.min(1, yours / Math.max(1, required)) * 100);
 
 /** A day clearly beyond anything the person has done never counts as ready */
-const capIf = (exceeds: boolean, score: number) => (exceeds ? Math.min(score, GREEN - 5) : score);
+const capIf = (exceeds: boolean, score: number) => (exceeds ? Math.min(score, READY_SCORE - 5) : score);
 
 function packScore(ratio: number): number {
   if (ratio <= 0.20) return 100;
@@ -85,8 +85,8 @@ function evaluatePhysical(p: MountainProfile, route: TrekRoute, d: Demands): Rea
   const items: ReadinessItem[] = [
     {
       id: 'gain', label: 'Desnivel en un día', score: capIf(gainExceeds, ratioScore(p.maxDailyGainM, d.dailyGain)),
-      yours: optionLabel(GAIN_OPTIONS, p.maxDailyGainM), required: `${meters(d.dailyGain)} en su día más duro`,
-      action: `Haz salidas de forma progresiva hasta completar ${meters(d.dailyGain)} de subida en un día.`,
+      yours: optionLabel(GAIN_OPTIONS, p.maxDailyGainM), required: `${formatMeters(d.dailyGain)} en su día más duro`,
+      action: `Haz salidas de forma progresiva hasta completar ${formatMeters(d.dailyGain)} de subida en un día.`,
     },
     {
       id: 'outing', label: 'Salida más larga', score: capIf(hoursExceed, ratioScore(p.longestOutingHours, d.dailyHours)),
@@ -178,7 +178,7 @@ function evaluateTechnical(p: MountainProfile, route: TrekRoute, d: Demands): Re
   if (d.sleptAltitude !== null) {
     items.push({
       id: 'altitude', label: 'Altitud', score: altitudeScore(p, route, d.sleptAltitude),
-      yours: optionLabel(SLEPT_ALTITUDE_OPTIONS, p.sleptAltitudeM), required: `Dormir cerca de ${meters(Math.round(d.sleptAltitude / 100) * 100)}`,
+      yours: optionLabel(SLEPT_ALTITUDE_OPTIONS, p.sleptAltitudeM), required: `Dormir cerca de ${formatMeters(Math.round(d.sleptAltitude / 100) * 100)}`,
       action: p.altitudeSymptoms === 'severe'
         ? 'Consulta con un médico especializado en montaña antes de volver a subir en altitud.'
         : 'Reserva días de aclimatación y duerme antes a una altitud intermedia.',
@@ -199,7 +199,7 @@ function buildVerdict(physical: ReadinessBlock, technical: ReadinessBlock): stri
   if (t === 'red') return 'Todavía no: te falta experiencia técnica';
   if (p === 'red') return 'Todavía no: te falta forma física';
 
-  const weak = technical.items.filter((i) => i.score < GREEN);
+  const weak = technical.items.filter((i) => i.score < READY_SCORE);
   const guideIsEnough = weak.length > 0 && weak.every((i) => GUIDE_SOLVES.includes(i.id));
   if (p === 'green') return guideIsEnough ? 'Físicamente listo: ve con guía' : 'Físicamente listo, refuerza la parte técnica';
   if (t === 'green') return 'Técnicamente listo, mejora la forma física';
@@ -225,11 +225,11 @@ export function evaluateReadiness(profile: MountainProfile, route: TrekRoute): R
 // ── Training plan ───────────────────────────────────────────────────────────
 
 function buildPlan(physicalScore: number, route: TrekRoute, profile: MountainProfile, d: Demands): WeekBlock[] {
-  const totalWeeks = physicalScore < ORANGE ? 12 : physicalScore < GREEN ? 10 : 8;
+  const totalWeeks = physicalScore < ORANGE ? 12 : physicalScore < READY_SCORE ? 10 : 8;
   const w1End = Math.round(totalWeeks * 0.35);
   const w2End = Math.round(totalWeeks * 0.70);
   const isHard = route.physicalDifficulty >= 4;
-  const gainAt = (share: number) => meters(Math.max(200, Math.round((d.dailyGain * share) / 50) * 50));
+  const gainAt = (share: number) => formatMeters(Math.max(200, Math.round((d.dailyGain * share) / 50) * 50));
   const recovery = profile.age >= 50 ? ' Deja 48 h entre sesiones intensas.' : '';
 
   return [

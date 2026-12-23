@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { BackButton, useGoBack } from '../components/BackButton';
 import { Colors } from '../theme/colors';
+import { ui } from '../theme/ui';
 import { useUserProfileStore } from '../store/userProfileStore';
 import {
   AUTONOMY_OPTIONS, CONSECUTIVE_OPTIONS, EQUIPMENT_OPTIONS, GAIN_OPTIONS, NAVIGATION_OPTIONS, NUMBER_LIMITS,
@@ -19,7 +20,7 @@ const QUESTIONS: Key[][] = [
 ];
 
 export default function ProfileEditScreen() {
-  const navigate = useNavigate();
+  const goBack = useGoBack('/profile');
   const { profile, profileDraft, setProfile } = useUserProfileStore();
   // Only edits live here, so answers loaded from storage after mount still show up.
   const [edits, setEdits] = useState<Partial<MountainProfile>>({});
@@ -37,7 +38,8 @@ export default function ProfileEditScreen() {
   const handleSave = () => {
     if (isCompleteProfile(form)) {
       setProfile(form);
-      navigate('/profile');
+      // Back to where the profile was needed: the profile itself or a route.
+      goBack();
       return;
     }
     setShowErrors(true);
@@ -48,15 +50,15 @@ export default function ProfileEditScreen() {
   return (
     <div style={styles.page}>
       <div style={styles.hero}>
-        <button onClick={() => navigate('/profile')} style={styles.backBtn}>
-          <span className="material-symbols-outlined" style={{ fontSize: 16 }}>arrow_back</span> Volver
-        </button>
-        <h1 style={styles.heroTitle}>{profile ? 'Editar perfil' : 'Tu perfil de montaña'}</h1>
-        <div style={styles.progressRow}>
-          <div style={styles.progressTrack}>
-            <div style={{ ...styles.progressFill, width: `${(answered / QUESTIONS.length) * 100}%` }} />
+        <BackButton fallback="/profile" />
+        <div style={{ padding: '6px 8px 0 12px' }}>
+          <h1 style={ui.h1}>{profile ? 'Editar perfil' : 'Tu perfil de montaña'}</h1>
+          <div style={styles.progressRow}>
+            <div style={styles.progressTrack}>
+              <div style={{ ...styles.progressFill, width: `${(answered / QUESTIONS.length) * 100}%` }} />
+            </div>
+            <span>{answered} de {QUESTIONS.length}</span>
           </div>
-          <span>{answered} de {QUESTIONS.length}</span>
         </div>
       </div>
 
@@ -111,8 +113,8 @@ export default function ProfileEditScreen() {
         </Question>
       </div>
 
-      <div style={styles.footer}>
-        <button onClick={handleSave} style={styles.saveBtn}>
+      <div style={ui.footer}>
+        <button onClick={handleSave} style={ui.primary}>
           {profile ? 'Guardar cambios' : 'Guardar perfil'}
         </button>
       </div>
@@ -190,21 +192,15 @@ function NumberInput({ field, label, unit, value, onChange }: {
 const styles: Record<string, React.CSSProperties> = {
   page: { height: '100%', display: 'flex', flexDirection: 'column', background: Colors.canvas, overflow: 'hidden' },
   hero: {
-    background: Colors.primary, padding: '16px 20px',
-    paddingTop: 'max(16px, env(safe-area-inset-top, 16px))', flexShrink: 0,
+    background: Colors.primary, color: Colors.on_primary, padding: '4px 12px 18px 8px',
+    paddingTop: 'max(4px, env(safe-area-inset-top, 4px))', flexShrink: 0,
   },
-  backBtn: {
-    background: 'rgba(255,255,255,0.12)', border: 'none', borderRadius: 12,
-    color: Colors.on_primary, padding: '8px 14px', fontSize: 13, fontWeight: 600,
-    cursor: 'pointer', marginBottom: 12, display: 'inline-flex', alignItems: 'center', gap: 6,
-  },
-  heroTitle: { fontSize: 24, fontFamily: 'var(--font-display)', fontWeight: 700, color: Colors.on_primary },
   progressRow: { display: 'flex', alignItems: 'center', gap: 12, marginTop: 12, fontSize: 12, fontWeight: 600, color: Colors.on_primary },
   progressTrack: { flex: 1, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
   progressFill: { height: '100%', background: Colors.tertiary_container, transition: 'width 200ms ease' },
   content: { flex: 1, overflowY: 'auto', padding: 16 },
   intro: { fontSize: 14, lineHeight: 1.5, color: Colors.text_secondary },
-  sectionHeader: { margin: '24px 0 12px', paddingLeft: 12, borderLeft: `4px solid ${Colors.tertiary_container}` },
+  sectionHeader: { margin: '28px 0 14px' },
   sectionTitle: { fontSize: 20, fontWeight: 700, fontFamily: 'var(--font-display)', color: Colors.text_primary },
   question: { background: Colors.surface, border: '1px solid', borderRadius: 16, padding: 16, marginBottom: 12 },
   questionTitle: { fontSize: 15, fontWeight: 700, lineHeight: 1.4, color: Colors.text_primary },
@@ -217,10 +213,5 @@ const styles: Record<string, React.CSSProperties> = {
   numberInput: {
     display: 'block', width: '100%', marginTop: 6, padding: '10px 12px', minHeight: 44, borderRadius: 12,
     border: `1px solid ${Colors.border}`, background: Colors.canvas, fontSize: 16, fontWeight: 600, color: Colors.text_primary,
-  },
-  footer: { flexShrink: 0, padding: '12px 16px', background: Colors.surface, borderTop: `1px solid ${Colors.border}` },
-  saveBtn: {
-    width: '100%', padding: '14px 0', background: Colors.tertiary_container, color: Colors.on_primary,
-    border: 'none', borderRadius: 12, fontSize: 16, fontWeight: 700, cursor: 'pointer',
   },
 };

@@ -1,466 +1,273 @@
-import { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
+import { Icon } from '../components/Icon';
+import { ScoreFigure } from '../components/RouteRow';
+import { RouteShape } from '../components/RouteShape';
+import { Sheet } from '../components/Sheet';
 import { routes } from '../data/routes';
-import { Colors } from '../theme/colors';
-import { filterRoutes } from '../utils/atlasFilters';
-import { searchRoutes } from '../utils/routeSearch';
-import { evaluateReadiness } from '../utils/readiness';
+import { stagesByRoute } from '../data/stages';
+import { useSheet } from '../hooks/useSheet';
+import { EMPTY_FILTERS, useAtlasStore } from '../store/atlasStore';
 import { useUserProfileStore } from '../store/userProfileStore';
-import { AtlasFilters, TrekRoute } from '../types';
-import { Difficulty } from '../theme/colors';
+import { Colors, LEVEL_COLORS } from '../theme/colors';
+import { ui } from '../theme/ui';
+import type { AtlasFilters, TrekRoute } from '../types';
+import { filterRoutes } from '../utils/atlasFilters';
+import { formatCountries, formatRoute } from '../utils/format';
+import { STATUS_OPTIONS } from '../utils/myRoutes';
+import { evaluateReadiness } from '../utils/readiness';
+import { searchRoutes } from '../utils/routeSearch';
+import { seasonLabel } from '../utils/season';
 
-const EMPTY_FILTERS: AtlasFilters = {
-  durationRange: null,
-  distanceRange: null,
-  elevationGainRange: null,
-  technicalDifficulty: null,
-  maxAltitude: null,
-  type: null,
-  showSuitableOnly: false,
-};
+const NOTICE_COLOR = '#6B21A8';
+const FOCUS_ZOOM = 7;
+/** Room the preview takes at the bottom of the map */
+const PREVIEW_HEIGHT = 280;
 
-function createDotIcon(color: string) {
+function dotIcon(color: string, isMine: boolean, isSelected: boolean) {
+  const size = isSelected ? 26 : isMine ? 20 : 14;
+  // The touch area is larger than the dot.
+  const area = Math.max(size, 30);
+  const ring = isMine ? `3px solid ${Colors.primary}` : '2px solid white';
   return L.divIcon({
     className: '',
-    html: `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid white;box-shadow:0 1px 4px rgba(0,0,0,0.3);"></div>`,
-    iconSize: [14, 14],
-    iconAnchor: [7, 7],
+    html: `<div style="width:${area}px;height:${area}px;display:flex;align-items:center;justify-content:center"><div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:${ring};box-shadow:0 1px 4px rgba(0,0,0,0.35)"></div></div>`,
+    iconSize: [area, area],
+    iconAnchor: [area / 2, area / 2],
   });
 }
 
-function scoreColor(score: number): string {
-  if (score >= 70) return Colors.success;
-  if (score >= 45) return Colors.warning;
-  return Colors.danger;
+export default function AtlasScreen() {
+  const { filters, query, selectedId, view } = useAtlasStore();
+  const { profile, myRoutes } = useUserProfileStore();
+  const { openSheet, open, close } = useSheet();
+  const [map, setMap] = useState<L.Map | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [initialView] = useState(view);
+
+  const levels = useMemo(
+    () => new Map(profile ? routes.map((r) => [r.id, evaluateReadiness(profile, r)]) : []),
+    [profile],
+  );
+  const filtered = useMemo(() => filterRoutes(routes, filters, profile), [filters, profile]);
+  const results = useMemo(() => searchRoutes(filtered, query), [filtered, query]);
+  const selected = results.find((r) => r.id === selectedId) ?? null;
+  const filterCount = Object.values(filters).filter(Boolean).length;
+  const showResults = isSearching && query.trim() !== '';
+
+  const colorOf = (route: TrekRoute) => {
+    if (route.notice?.level === 'danger') return NOTICE_COLOR;
+    const level = levels.get(route.id)?.level;
+    return level ? LEVEL_COLORS[level] : Colors.secondary;
+  };
+  const select = (route: TrekRoute) => {
+    useAtlasStore.setState({ selectedId: route.id });
+    if (!map) return;
+    // Moves the map only when the preview would cover the dot.
+    const { y } = map.latLngToContainerPoint([route.coordinates.latitude, route.coordinates.longitude]);
+    const hidden = y - (map.getSize().y - PREVIEW_HEIGHT - 30);
+    if (hidden > 0) map.panBy([0, hidden]);
+  };
+  const pick = (route: TrekRoute) => {
+    setIsSearching(false);
+    useAtlasStore.setState({ selectedId: route.id });
+    const { latitude, longitude } = route.coordinates;
+    map?.setView([latitude, longitude], Math.max(map.getZoom(), FOCUS_ZOOM));
+  };
+
+  return (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: Colors.primary }}>
+      <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>Atlas de rutas</h1>
+      <div style={{ flexShrink: 0, display: 'flex', gap: 8, padding: '10px 16px', paddingTop: 'max(10px, env(safe-area-inset-top, 10px))' }}>
+        <label style={styles.search}>
+          <Icon name="search" color={Colors.text_secondary} />
+          <input type="text" aria-label="Buscar rutas" placeholder="Nombre, país o cordillera" value={query} autoComplete="off" enterKeyHint="search"
+            onFocus={() => setIsSearching(true)}
+            onChange={(e) => { setIsSearching(true); useAtlasStore.setState({ query: e.target.value }); }}
+            style={styles.searchInput} />
+          {query && (
+            <button type="button" aria-label="Borrar búsqueda" onClick={() => useAtlasStore.setState({ query: '' })} style={styles.clear}>
+              <Icon name="close" size={20} />
+            </button>
+          )}
+        </label>
+        <button onClick={() => open('filters')} aria-label={filterCount > 0 ? `Filtros, ${filterCount} activos` : 'Filtros'}
+          style={{ ...styles.filters, ...(filterCount > 0 ? { background: Colors.surface, color: Colors.text_primary } : {}) }}>
+          <Icon name="tune" />{filterCount > 0 && filterCount}
+        </button>
+      </div>
+
+      <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+        <MapContainer ref={setMap} center={initialView.center} zoom={initialView.zoom} zoomControl={false} style={{ position: 'absolute', inset: 0 }}>
+          <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
+          <MapMemory />
+          {results.map((route) => (
+            <Marker key={route.id} position={[route.coordinates.latitude, route.coordinates.longitude]} title={route.name} alt={route.name}
+              icon={dotIcon(colorOf(route), route.id in myRoutes, route.id === selected?.id)} zIndexOffset={route.id === selected?.id ? 1000 : 0}
+              eventHandlers={{ click: () => select(route) }} />
+          ))}
+        </MapContainer>
+
+        {showResults && <Results results={results} onPick={pick} hasFilters={filterCount > 0} />}
+        {!showResults && !selected && <Legend hasProfile={profile !== null} />}
+        {!showResults && selected && (
+          <Preview route={selected} score={levels.get(selected.id)?.score} status={STATUS_OPTIONS.find((o) => o.value === myRoutes[selected.id]?.status)?.label} />
+        )}
+      </div>
+
+      {openSheet === 'filters' && <FilterSheet filters={filters} count={results.length} hasProfile={profile !== null} onClose={close} />}
+    </div>
+  );
 }
 
-function MapInvalidator({ trigger }: { trigger: number }) {
+/** Remembers the position of the map; a tap outside the dots closes the preview */
+function MapMemory() {
   const map = useMap();
-  useEffect(() => {
-    setTimeout(() => map.invalidateSize(), 100);
-  }, [map, trigger]);
+  useMapEvents({
+    moveend: () => {
+      const { lat, lng } = map.getCenter();
+      useAtlasStore.setState({ view: { center: [lat, lng], zoom: map.getZoom() } });
+    },
+    click: () => useAtlasStore.setState({ selectedId: null }),
+  });
   return null;
 }
 
-export default function AtlasScreen() {
-  const navigate = useNavigate();
-  const [filters, setFilters] = useState<AtlasFilters>(EMPTY_FILTERS);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
-
-  const { profile, hasProfile, myRoutes } = useUserProfileStore();
-
-  const scoreMap = useMemo<Record<string, number>>(() => {
-    if (!hasProfile || !profile) return {};
-    const map: Record<string, number> = {};
-    for (const r of routes) {
-      map[r.id] = evaluateReadiness(profile, r).score;
-    }
-    return map;
-  }, [profile, hasProfile]);
-
-  const filterApplied = useMemo(
-    () => filterRoutes(routes, filters, profile),
-    [filters, profile],
-  );
-
-  const filteredRoutes = useMemo(() => searchRoutes(filterApplied, searchQuery), [filterApplied, searchQuery]);
-
-  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-
+function Results({ results, onPick, hasFilters }: { results: TrekRoute[]; onPick: (route: TrekRoute) => void; hasFilters: boolean }) {
   return (
-    <div style={styles.container}>
-      {/* Map */}
-      <MapContainer
-        center={[20, 0]}
-        zoom={3}
-        style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0 }}
-        zoomControl={false}
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maxZoom={19}
-        />
-        <MapInvalidator trigger={0} />
-        {filteredRoutes.map((route) => {
-          const { latitude, longitude } = route.coordinates;
-          if (!isFinite(latitude) || !isFinite(longitude)) return null;
-
-          const score = scoreMap[route.id];
-          const hasScore = hasProfile && score !== undefined;
-          const status = myRoutes[route.id]?.status;
-          const color = route.notice?.level === 'danger' ? Colors.danger : status === 'completed' ? Colors.success : status ? Colors.favorite : hasScore ? scoreColor(score) : Colors.primary;
-
-          return (
-            <Marker
-              key={route.id}
-              position={[latitude, longitude]}
-              icon={createDotIcon(color)}
-              eventHandlers={{
-                click: () => navigate(`/route/${route.id}`),
-              }}
-            >
-              <Popup>
-                <div style={{ fontFamily: 'var(--font-body)', minWidth: 180 }}>
-                  <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{route.name}</div>
-                  <div style={{ fontSize: 12, color: Colors.on_surface_variant }}>
-                    {route.country} · {route.region}
-                  </div>
-                  <div style={{ fontSize: 12, marginTop: 4, display: 'flex', gap: 6 }}>
-                    <span>{route.totalDistance} km</span>
-                    <span>+{route.elevationGain.toLocaleString()} m</span>
-                    <span style={{ color: Difficulty.color(route.physicalDifficulty) }}>
-                      {Difficulty.label(route.physicalDifficulty)}
-                    </span>
-                  </div>
-                </div>
-              </Popup>
-            </Marker>
-          );
-        })}
-      </MapContainer>
-
-      {/* Header overlay */}
-      <div style={styles.headerWrap}>
-        <div style={styles.topBar}>
-          <span style={styles.logo}>SUMMIT OS</span>
-          <span style={styles.routeCount}>{filteredRoutes.length}</span>
-        </div>
-
-        <div style={styles.searchRow}>
-          <div style={styles.searchBar}>
-            <span className="material-symbols-outlined" style={{ fontSize: 18, color: Colors.text_secondary }}>search</span>
-            <input
-              type="text"
-              placeholder="Nombre, país, cordillera o paisaje"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={styles.searchInput}
-            />
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              style={{
-                ...styles.filterBtn,
-                background: showFilters ? Colors.primary : Colors.surface,
-                color: showFilters ? Colors.on_primary : Colors.on_background,
-              }}
-            >
-              <span className="material-symbols-outlined" style={{ fontSize: 20 }}>tune</span>
+    <div style={{ position: 'absolute', inset: 0, zIndex: 1000, overflowY: 'auto', background: Colors.canvas, padding: '4px 20px 20px' }}>
+      {results.length === 0 && (
+        <p style={{ ...ui.body, padding: '20px 0' }}>
+          No hay rutas que coincidan. {hasFilters ? 'Prueba con menos palabras o quita algún filtro.' : 'Prueba con menos palabras.'}
+        </p>
+      )}
+      <ul style={{ listStyle: 'none' }}>
+        {results.map((route, i) => (
+          <li key={route.id} style={i > 0 ? ui.listItem : undefined}>
+            <button onClick={() => onPick(route)} style={ui.row}>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ ...ui.h3, display: 'block' }}>{route.name}</span>
+                <span style={ui.meta}>{formatCountries(route)}, {formatRoute(route)}</span>
+              </span>
             </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Preview({ route, score, status }: { route: TrekRoute; score: number | undefined; status: string | undefined }) {
+  return (
+    <section aria-label={route.name} style={{
+      position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 1000, maxWidth: 640, margin: '0 auto', padding: '18px 20px 20px',
+      borderRadius: '24px 24px 0 0', background: Colors.surface, display: 'grid', gap: 14,
+    }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h2 style={ui.h2}>{route.name}</h2>
+          <p style={{ ...ui.meta, marginTop: 2 }}>{formatRoute(route)}. {seasonLabel(route)}</p>
+          {route.notice?.level === 'danger' && <p style={{ ...ui.meta, fontWeight: 600, color: Colors.danger }}>Tiene un aviso importante</p>}
+          {status && <p style={{ ...ui.meta, fontWeight: 600, color: Colors.text_primary }}>{status} en Mis rutas</p>}
+        </div>
+        {score !== undefined && <ScoreFigure score={score} />}
+        <button aria-label="Cerrar" onClick={() => useAtlasStore.setState({ selectedId: null })} style={{ ...styles.clear, margin: '-8px -12px 0 -8px' }}>
+          <Icon name="close" />
+        </button>
+      </div>
+      <RouteShape stages={stagesByRoute[route.id] ?? []} height={64} />
+      <Link to={`/route/${route.id}`} style={ui.primary}>Ver ruta</Link>
+    </section>
+  );
+}
+
+function Legend({ hasProfile }: { hasProfile: boolean }) {
+  const items = hasProfile
+    ? [['Listo', LEVEL_COLORS.green], ['Cerca', LEVEL_COLORS.orange], ['Todavía no', LEVEL_COLORS.red], ['Con aviso', NOTICE_COLOR]]
+    : [['Ruta', Colors.secondary], ['Con aviso', NOTICE_COLOR]];
+  return (
+    <ul aria-label="Colores del mapa" style={{
+      position: 'absolute', left: 12, bottom: 24, zIndex: 1000, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: '4px 12px',
+      padding: '8px 12px', borderRadius: 12, background: Colors.surface, fontSize: 13,
+    }}>
+      {items.map(([label, color]) => (
+        <li key={label} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span aria-hidden style={{ width: 10, height: 10, borderRadius: 5, background: color }} />{label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type RangeKey = 'durationRange' | 'technicalDifficulty' | 'distanceRange' | 'elevationGainRange' | 'type';
+
+const FILTER_GROUPS: { [K in RangeKey]: { key: K; label: string; options: [NonNullable<AtlasFilters[K]>, string][] } }[RangeKey][] = [
+  { key: 'durationRange', label: 'Duración', options: [['1_day', '1 día'], ['2_3_days', '2-3 días'], ['4_6_days', '4-6 días'], ['7_plus_days', '7 o más']] },
+  { key: 'technicalDifficulty', label: 'Dificultad técnica', options: [['easy', 'Fácil'], ['moderate', 'Moderada'], ['technical', 'Técnica'], ['alpine', 'Alpina']] },
+  { key: 'distanceRange', label: 'Distancia', options: [['under_20km', 'Menos de 20 km'], ['20_50km', '20-50 km'], ['50_100km', '50-100 km'], ['over_100km', 'Más de 100 km']] },
+  { key: 'elevationGainRange', label: 'Subida total', options: [['under_1000', 'Menos de 1.000 m'], ['1000_3000', '1.000-3.000 m'], ['3000_6000', '3.000-6.000 m'], ['over_6000', 'Más de 6.000 m']] },
+  { key: 'type', label: 'Paisaje', options: [['alpine', 'Alpino'], ['highland', 'Altiplano'], ['volcanic', 'Volcánico'], ['glacier', 'Glaciar'], ['jungle', 'Selva'], ['coastal', 'Costero']] },
+];
+
+/** Applies each choice at once, so the button can say how many routes are left */
+function FilterSheet({ filters, count, hasProfile, onClose }: { filters: AtlasFilters; count: number; hasProfile: boolean; onClose: () => void }) {
+  const change = (values: Partial<AtlasFilters>) => useAtlasStore.setState({ filters: { ...filters, ...values } });
+  const hasFilters = Object.values(filters).some(Boolean);
+  return (
+    <Sheet title="Filtros" onClose={onClose} footer={(
+      <div style={{ display: 'flex', gap: 8 }}>
+        {hasFilters && <button onClick={() => change(EMPTY_FILTERS)} style={ui.secondary}>Quitar filtros</button>}
+        <button onClick={onClose} style={{ ...ui.primary, flex: 1 }}>
+          {count === 0 ? 'Ninguna ruta' : count === 1 ? 'Ver 1 ruta' : `Ver ${count} rutas`}
+        </button>
+      </div>
+    )}>
+      <div style={{ display: 'grid', gap: 22 }}>
+        {hasProfile && (
+          <Choice label="Solo rutas a mi alcance" isActive={filters.showSuitableOnly} onClick={() => change({ showSuitableOnly: !filters.showSuitableOnly })} />
+        )}
+        {FILTER_GROUPS.map(({ key, label, options }) => (
+          <div key={key} role="group" aria-label={label}>
+            <h3 style={{ ...ui.h3, marginBottom: 10 }}>{label}</h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {options.map(([value, text]) => (
+                <Choice key={value} label={text} isActive={filters[key] === value} onClick={() => change({ [key]: filters[key] === value ? null : value })} />
+              ))}
+            </div>
           </div>
-        </div>
-
-        <div style={styles.chipRow}>
-          <FilterChipDropdown
-            label="DIFICULTAD"
-            icon="filter_list"
-            value={filters.technicalDifficulty}
-            options={[
-              { value: 'easy', label: 'Facil' },
-              { value: 'moderate', label: 'Moderada' },
-              { value: 'technical', label: 'Tecnica' },
-              { value: 'alpine', label: 'Alpina' },
-            ]}
-            isOpen={openDropdown === 'difficulty'}
-            onToggle={() => setOpenDropdown(openDropdown === 'difficulty' ? null : 'difficulty')}
-            onSelect={(v) => { setFilters(f => ({ ...f, technicalDifficulty: v as any })); setOpenDropdown(null); }}
-            onClear={() => { setFilters(f => ({ ...f, technicalDifficulty: null })); setOpenDropdown(null); }}
-          />
-          <FilterChipDropdown
-            label="ELEVACION"
-            icon="swap_vert"
-            value={filters.elevationGainRange}
-            options={[
-              { value: 'under_1000', label: '< 1.000 m' },
-              { value: '1000_3000', label: '1.000-3.000 m' },
-              { value: '3000_6000', label: '3.000-6.000 m' },
-              { value: 'over_6000', label: '> 6.000 m' },
-            ]}
-            isOpen={openDropdown === 'elevation'}
-            onToggle={() => setOpenDropdown(openDropdown === 'elevation' ? null : 'elevation')}
-            onSelect={(v) => { setFilters(f => ({ ...f, elevationGainRange: v as any })); setOpenDropdown(null); }}
-            onClear={() => { setFilters(f => ({ ...f, elevationGainRange: null })); setOpenDropdown(null); }}
-          />
-          <FilterChipDropdown
-            label="LONGITUD"
-            icon="straighten"
-            value={filters.distanceRange}
-            options={[
-              { value: 'under_20km', label: '< 20 km' },
-              { value: '20_50km', label: '20-50 km' },
-              { value: '50_100km', label: '50-100 km' },
-              { value: 'over_100km', label: '> 100 km' },
-            ]}
-            isOpen={openDropdown === 'length'}
-            onToggle={() => setOpenDropdown(openDropdown === 'length' ? null : 'length')}
-            onSelect={(v) => { setFilters(f => ({ ...f, distanceRange: v as any })); setOpenDropdown(null); }}
-            onClear={() => { setFilters(f => ({ ...f, distanceRange: null })); setOpenDropdown(null); }}
-          />
-        </div>
+        ))}
       </div>
-
-      {/* Filter panel modal */}
-      {showFilters && (
-        <FilterModal
-          filters={filters}
-          onApply={(f) => { setFilters(f); setShowFilters(false); }}
-          onClose={() => setShowFilters(false)}
-        />
-      )}
-    </div>
+    </Sheet>
   );
 }
 
-function FilterChipDropdown({ label, icon, value, options, isOpen, onToggle, onSelect, onClear }: {
-  label: string; icon: string; value: string | null;
-  options: { value: string; label: string }[];
-  isOpen: boolean; onToggle: () => void; onSelect: (v: string) => void; onClear: () => void;
-}) {
-  const hasValue = value !== null;
-  const selectedLabel = options.find(o => o.value === value)?.label;
+function Choice({ label, isActive, onClick }: { label: string; isActive: boolean; onClick: () => void }) {
   return (
-    <div style={{ position: 'relative' }}>
-      <button
-        onClick={onToggle}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 5,
-          padding: '7px 14px', borderRadius: 4, border: 'none', cursor: 'pointer',
-          fontSize: 11, fontWeight: 700, letterSpacing: '0.08em',
-          fontFamily: 'var(--font-body)', textTransform: 'uppercase' as const,
-          background: hasValue ? Colors.primary : Colors.surface,
-          color: hasValue ? Colors.on_primary : Colors.text_primary,
-        }}
-      >
-        <span className="material-symbols-outlined" style={{ fontSize: 15 }}>{icon}</span>
-        {selectedLabel ?? label}
-      </button>
-      {isOpen && (
-        <div style={{
-          position: 'absolute', top: '100%', left: 0, marginTop: 4,
-          background: Colors.surface, borderRadius: 12, padding: 6,
-          boxShadow: '0 8px 24px rgba(0,0,0,0.15)', zIndex: 3000, minWidth: 140,
-          border: `1px solid ${Colors.border}`,
-        }}>
-          {options.map(opt => (
-            <button
-              key={opt.value}
-              onClick={() => onSelect(opt.value)}
-              style={{
-                display: 'block', width: '100%', padding: '10px 12px', border: 'none',
-                background: value === opt.value ? `${Colors.primary}10` : 'transparent',
-                borderRadius: 8, cursor: 'pointer', textAlign: 'left' as const,
-                fontSize: 13, fontWeight: value === opt.value ? 700 : 500,
-                color: value === opt.value ? Colors.primary : Colors.text_primary,
-              }}
-            >
-              {opt.label}
-            </button>
-          ))}
-          {hasValue && (
-            <button
-              onClick={onClear}
-              style={{
-                display: 'block', width: '100%', padding: '10px 12px', border: 'none',
-                background: 'transparent', borderRadius: 8, cursor: 'pointer', textAlign: 'left' as const,
-                fontSize: 13, fontWeight: 500, color: Colors.danger, marginTop: 2,
-                borderTop: `1px solid ${Colors.border}`,
-              }}
-            >
-              Limpiar filtro
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function FilterModal({ filters, onApply, onClose }: {
-  filters: AtlasFilters;
-  onApply: (f: AtlasFilters) => void;
-  onClose: () => void;
-}) {
-  const [local, setLocal] = useState(filters);
-
-  return (
-    <div style={styles.modalOverlay} onClick={onClose}>
-      <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <h3 style={{ fontFamily: 'var(--font-display)', margin: '0 0 16px', fontSize: 18 }}>
-          Filtros avanzados
-        </h3>
-
-        <FilterSection label="Duracion">
-          {(['1_day', '2_3_days', '4_6_days', '7_plus_days'] as const).map(v => (
-            <ChipOption key={v} label={v.replace(/_/g, ' ')} active={local.durationRange === v}
-              onToggle={() => setLocal(f => ({ ...f, durationRange: f.durationRange === v ? null : v }))} />
-          ))}
-        </FilterSection>
-
-        <FilterSection label="Distancia">
-          {(['under_20km', '20_50km', '50_100km', 'over_100km'] as const).map(v => (
-            <ChipOption key={v} label={v.replace(/_/g, ' ')} active={local.distanceRange === v}
-              onToggle={() => setLocal(f => ({ ...f, distanceRange: f.distanceRange === v ? null : v }))} />
-          ))}
-        </FilterSection>
-
-        <FilterSection label="Desnivel">
-          {(['under_1000', '1000_3000', '3000_6000', 'over_6000'] as const).map(v => (
-            <ChipOption key={v} label={v.replace(/_/g, ' ')} active={local.elevationGainRange === v}
-              onToggle={() => setLocal(f => ({ ...f, elevationGainRange: f.elevationGainRange === v ? null : v }))} />
-          ))}
-        </FilterSection>
-
-        <FilterSection label="Tipo de ruta">
-          {(['alpine', 'highland', 'volcanic', 'glacier', 'jungle', 'coastal'] as const).map(v => (
-            <ChipOption key={v} label={v} active={local.type === v}
-              onToggle={() => setLocal(f => ({ ...f, type: f.type === v ? null : v }))} />
-          ))}
-        </FilterSection>
-
-        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-          <button onClick={() => onApply(local)} style={styles.applyBtn}>Aplicar</button>
-          <button onClick={() => onApply(EMPTY_FILTERS)} style={styles.clearBtn}>Limpiar</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function FilterSection({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ marginBottom: 12 }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: Colors.on_surface_variant, letterSpacing: '0.5px', marginBottom: 6, textTransform: 'uppercase' }}>
-        {label}
-      </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{children}</div>
-    </div>
-  );
-}
-
-function ChipOption({ label, active, onToggle }: { label: string; active: boolean; onToggle: () => void }) {
-  return (
-    <button onClick={onToggle} style={{
-      padding: '6px 12px',
-      borderRadius: 4,
-      border: 'none',
-      cursor: 'pointer',
-      fontSize: 12,
-      fontWeight: 600,
-      background: active ? Colors.primary : Colors.surface_variant,
-      color: active ? Colors.on_primary : Colors.on_background,
+    <button aria-pressed={isActive} onClick={onClick} style={{
+      minHeight: 44, padding: '0 14px', borderRadius: 12, cursor: 'pointer', fontSize: 15, fontWeight: 600, justifySelf: 'start',
+      border: `1px solid ${isActive ? Colors.primary : Colors.outline_variant}`,
+      background: isActive ? Colors.primary : Colors.surface, color: isActive ? Colors.on_primary : Colors.text_primary,
     }}>
       {label}
     </button>
   );
 }
 
-const EMPTY_FILTERS_RESET: AtlasFilters = { ...EMPTY_FILTERS };
-
 const styles: Record<string, React.CSSProperties> = {
-  container: { position: 'relative', width: '100%', height: '100%' },
-  headerWrap: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1000 },
-  topBar: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    background: Colors.primary,
-    padding: '12px 20px',
-    paddingTop: 'max(12px, env(safe-area-inset-top, 12px))',
+  search: {
+    flex: 1, minWidth: 0, minHeight: 48, padding: '0 4px 0 14px', borderRadius: 12, background: Colors.surface,
+    display: 'flex', alignItems: 'center', gap: 10,
   },
-  logo: {
-    fontSize: 16,
-    fontWeight: 800,
-    fontFamily: 'var(--font-display)',
-    color: Colors.on_primary,
-    letterSpacing: 2,
+  searchInput: { flex: 1, minWidth: 0, minHeight: 44, border: 'none', outline: 'none', background: 'transparent', fontSize: 16, color: Colors.text_primary },
+  clear: {
+    width: 44, height: 44, flexShrink: 0, border: 'none', background: 'none', color: Colors.text_secondary, cursor: 'pointer',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
-  routeCount: {
-    background: Colors.tertiary_container,
-    color: Colors.on_primary,
-    borderRadius: 8,
-    width: 36,
-    height: 36,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontWeight: 700,
-    fontSize: 14,
-  },
-  searchRow: { padding: '8px 16px 0' },
-  searchBar: {
-    display: 'flex',
-    alignItems: 'center',
-    background: Colors.surface,
-    borderRadius: 10,
-    padding: '0 4px 0 16px',
-    height: 48,
-    gap: 8,
-  },
-  searchInput: {
-    flex: 1,
-    border: 'none',
-    outline: 'none',
-    background: 'transparent',
-    fontSize: 14,
-    color: Colors.on_background,
-  },
-  filterBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    border: 'none',
-    cursor: 'pointer',
-    fontSize: 18,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  chipRow: {
-    display: 'flex',
-    gap: 8,
-    padding: '8px 16px 4px',
-  },
-  modalOverlay: {
-    position: 'absolute',
-    inset: 0,
-    background: 'rgba(0,0,0,0.4)',
-    zIndex: 2000,
-    display: 'flex',
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  modal: {
-    background: Colors.surface_container,
-    borderRadius: '24px 24px 0 0',
-    padding: 24,
-    width: '100%',
-    maxWidth: 500,
-    maxHeight: '80vh',
-    overflowY: 'auto' as const,
-  },
-  applyBtn: {
-    flex: 1,
-    padding: '14px 0',
-    background: Colors.primary,
-    color: Colors.on_primary,
-    border: 'none',
-    borderRadius: 8,
-    fontWeight: 700,
-    fontSize: 14,
-    cursor: 'pointer',
-  },
-  clearBtn: {
-    padding: '14px 20px',
-    background: Colors.surface_variant,
-    color: Colors.on_background,
-    border: 'none',
-    borderRadius: 8,
-    fontWeight: 600,
-    fontSize: 14,
-    cursor: 'pointer',
+  filters: {
+    minWidth: 48, padding: '0 12px', borderRadius: 12, border: 'none', cursor: 'pointer', background: Colors.primary_container, color: Colors.on_primary,
+    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 15, fontWeight: 700,
   },
 };

@@ -1,3 +1,4 @@
+import { formatMeters } from './format';
 import { routes } from '../data/routes';
 import { stagesByRoute } from '../data/stages';
 import type { MountainProfile, ReadinessItem, RouteReadiness, Stage, TrekRoute } from '../types';
@@ -43,6 +44,16 @@ export function rateStages(profile: MountainProfile, route: TrekRoute, readiness
   }));
 }
 
+/** Why a stage is demanding for this person, or null when it is not */
+export function stageReasons({ exceedsGain: gain, exceedsHours: hours, isAltitudeTest }: KeyStage): string | null {
+  const reasons = [
+    gain && 'más subida de la que has hecho en un día',
+    hours && 'más horas que tu salida más larga',
+    isAltitudeTest && 'el punto más alto de la ruta',
+  ].filter(Boolean).join(', ');
+  return reasons ? reasons[0].toUpperCase() + reasons.slice(1) : null;
+}
+
 /** The stages that will cost this person the most, in walking order */
 export function findKeyStages(profile: MountainProfile, route: TrekRoute, readiness: RouteReadiness): KeyStage[] {
   const rated = rateStages(profile, route, readiness);
@@ -85,12 +96,11 @@ export interface NextMountain {
 function compare(step: TrekRoute, goal: TrekRoute): NextMountain['comparison'] {
   const s = routeDemands(step);
   const g = routeDemands(goal);
-  const meters = (n: number) => `${n.toLocaleString('es-ES')} m`;
   return [
     { label: 'Días', step: String(step.durationDays), goal: String(goal.durationDays) },
-    { label: 'Mayor subida en un día', step: meters(s.dailyGain), goal: meters(g.dailyGain) },
+    { label: 'Mayor subida en un día', step: formatMeters(s.dailyGain), goal: formatMeters(g.dailyGain) },
     { label: 'Día más largo', step: `${s.dailyHours} h`, goal: `${g.dailyHours} h` },
-    { label: 'Altitud máxima', step: meters(step.maxAltitude), goal: meters(goal.maxAltitude) },
+    { label: 'Altitud máxima', step: formatMeters(step.maxAltitude), goal: formatMeters(goal.maxAltitude) },
   ];
 }
 

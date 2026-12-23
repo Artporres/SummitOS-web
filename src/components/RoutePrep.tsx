@@ -1,34 +1,51 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { isAiAvailable } from '../ai/client';
+import { stagesByRoute } from '../data/stages';
 import { usePrepAssistant } from '../hooks/usePrepAssistant';
+import { useReadiness } from '../hooks/useReadiness';
+import { useSheet } from '../hooks/useSheet';
 import { useUserProfileStore } from '../store/userProfileStore';
-import { Colors } from '../theme/colors';
-import type { MountainProfile, ReadinessBlock, ReadinessLevel, RouteReadiness, TrekRoute, WeekBlock } from '../types';
-import { findKeyStages, findNextMountain, findPriorities } from '../utils/prepInsights';
-import type { KeyStage, NextMountain } from '../utils/prepInsights';
+import { Colors, LEVEL_COLORS, LEVEL_TEXT_COLORS } from '../theme/colors';
+import { ui } from '../theme/ui';
+import type { MountainProfile, ReadinessBlock, ReadinessItem, RouteReadiness, TrekRoute, WeekBlock } from '../types';
+import { formatCountries, formatDays, formatList } from '../utils/format';
 import { idsWithStatus } from '../utils/myRoutes';
-import { levelFor } from '../utils/readiness';
-import { AiText, AssistantChat, AssistantIntro } from './PrepAssistant';
+import { findKeyStages, findNextMountain, findPriorities, stageReasons } from '../utils/prepInsights';
+import type { NextMountain } from '../utils/prepInsights';
+import { READY_SCORE, levelFor } from '../utils/readiness';
+import { AssistantPanel } from './AssistantPanel';
+import { Icon } from './Icon';
+import { RouteNoticeCard } from './RouteNoticeCard';
+import { LinkRow, ScoreFigure } from './RouteRow';
+import { RouteShape } from './RouteShape';
+import { Sheet } from './Sheet';
 
-const RING_SIZE = 160;
-const STROKE = 12;
-const R = (RING_SIZE - STROKE) / 2;
-const CIRC = 2 * Math.PI * R;
-
-const LEVEL_COLORS: Record<ReadinessLevel, string> = {
-  green: Colors.success, orange: Colors.warning, red: Colors.danger,
-};
-
-interface Props {
-  profile: MountainProfile;
-  route: TrekRoute;
-  readiness: RouteReadiness;
+export function RoutePrep({ route }: { route: TrekRoute }) {
+  const { profile, profileDraft } = useUserProfileStore();
+  const readiness = useReadiness(profile, route);
+  if (profile && readiness) return <Prep profile={profile} route={route} readiness={readiness} />;
+  return (
+    <>
+      <div style={{ ...ui.content, gap: 10 }}>
+        <h2 style={ui.h2}>{profileDraft ? 'Actualiza tu perfil' : '¿Estás preparado para esta ruta?'}</h2>
+        <p style={ui.body}>
+          {profileDraft
+            ? 'El cuestionario ha cambiado. Complétalo para ver qué te falta para esta ruta.'
+            : 'Responde 10 preguntas sobre lo que ya has hecho y verás qué te falta y cómo prepararlo.'}
+        </p>
+      </div>
+      <div style={ui.footer}>
+        <Link to="/profile/edit" style={ui.primary}>{profileDraft ? 'Actualizar perfil' : 'Crear perfil'}</Link>
+      </div>
+    </>
+  );
 }
 
-/** The app decides every fact on this screen; the assistant only adds explanations next to them. */
-export function RoutePrep({ profile, route, readiness }: Props) {
+/** The app decides every fact here. What the AI writes stays inside its own panel. */
+function Prep({ profile, route, readiness }: { profile: MountainProfile; route: TrekRoute; readiness: RouteReadiness }) {
   const myRoutes = useUserProfileStore((s) => s.myRoutes);
+  const { openSheet, open, close } = useSheet();
   const next = useMemo(
     () => findNextMountain(profile, route, readiness, idsWithStatus(myRoutes, 'completed')),
     [profile, route, readiness, myRoutes],
@@ -36,315 +53,195 @@ export function RoutePrep({ profile, route, readiness }: Props) {
   const priorities = useMemo(() => findPriorities(readiness), [readiness]);
   const keyStages = useMemo(() => findKeyStages(profile, route, readiness), [profile, route, readiness]);
   const assistant = usePrepAssistant(profile, route, readiness, next);
-  const { analysis, source } = assistant;
-
-  const { score, level, verdict, physical, technical, plan } = readiness;
-  const isReady = level === 'green';
-  const rColor = LEVEL_COLORS[level];
-  const filled = (score / 100) * CIRC;
-  const altitudeMatters = technical.items.some((i) => i.id === 'altitude');
-  const needsDoctor = altitudeMatters && profile.altitudeSymptoms === 'severe';
+  const isReady = readiness.level === 'green';
+  const needsDoctor = profile.altitudeSymptoms === 'severe' && readiness.technical.items.some((i) => i.id === 'altitude');
 
   return (
     <>
-      <SectionTitle>Tu preparación</SectionTitle>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '24px 0', gap: 12 }}>
-        <div style={{ position: 'relative', width: RING_SIZE, height: RING_SIZE }}>
-          <svg width={RING_SIZE} height={RING_SIZE} style={{ position: 'absolute' }}>
-            <circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={R}
-              stroke={Colors.outline_variant} strokeWidth={STROKE} fill="none" />
-            <circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={R}
-              stroke={rColor} strokeWidth={STROKE} fill="none"
-              strokeDasharray={`${filled} ${CIRC - filled}`}
-              strokeLinecap="round"
-              transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
-            />
-          </svg>
-          <div style={{
-            position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
-            alignItems: 'center', justifyContent: 'center',
-          }}>
-            <span style={{ fontSize: 42, fontFamily: 'var(--font-display)', fontWeight: 700, color: rColor }}>
-              {score}
-            </span>
-            <span style={{ fontSize: 14, color: Colors.text_secondary }}>/100</span>
-          </div>
-        </div>
-        <div style={{ fontSize: 18, fontFamily: 'var(--font-display)', fontWeight: 700, textAlign: 'center', color: rColor }}>
-          {verdict}
-        </div>
-      </div>
-      {isAiAvailable && <AssistantIntro assistant={assistant} />}
-      <Disclosure title="Ver cómo se calcula tu nota">
-        <BlockCard title="Condición física" block={physical} />
-        <BlockCard title="Experiencia técnica" block={technical} />
-        <p style={styles.note}>
-          El resultado es la nota más baja de los dos bloques. En la parte técnica manda la habilidad más floja.
+      <div style={ui.content}>
+        {route.notice && <RouteNoticeCard notice={route.notice} />}
+        <Score readiness={readiness} onExplain={() => open('score')} />
+
+        <section>
+          <h2 style={ui.h2}>{isReady ? 'Qué puedes reforzar' : 'Qué te falta'}</h2>
+          {needsDoctor && (
+            <p role="note" style={{ ...ui.body, marginTop: 12, padding: 16, borderRadius: 16, border: `1px solid ${Colors.danger}`, background: Colors.surface }}>
+              Has tenido síntomas graves de altitud. Consulta con un médico especializado en montaña antes de volver a subir.
+            </p>
+          )}
+          {priorities.length === 0 && (
+            <p style={{ ...ui.body, marginTop: 8 }}>Cumples todo lo que pide esta ruta. Mantén tu actividad habitual y llega descansado.</p>
+          )}
+          <ul style={ui.list}>
+            {priorities.map((item) => <Gap key={item.id} item={item} />)}
+            <li style={ui.listItem}>
+              <button onClick={() => open('weeks')} style={{ ...ui.row, minHeight: 52, fontSize: 15, fontWeight: 600 }}>
+                <span style={{ flex: 1 }}>Plan por semanas</span>
+                <Icon name="chevron_right" size={20} color={Colors.text_secondary} />
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        {keyStages.length > 0 && (
+          <section>
+            <h2 style={{ ...ui.h2, marginBottom: 14 }}>{keyStages.length === 1 ? 'Tu etapa clave' : 'Tus etapas clave'}</h2>
+            <RouteShape stages={stagesByRoute[route.id] ?? []} height={92} highlight={keyStages.map((k) => k.stage.day)} />
+            <ul style={ui.list}>
+              {keyStages.map((k) => (
+                <li key={k.stage.day} style={ui.listItem}>
+                  <LinkRow to={`/route/${route.id}/stages/${k.stage.day}`} title={`${k.stage.day}. ${k.stage.name}`}
+                    meta={stageReasons(k) ?? 'De las más exigentes de la ruta'} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {!isReady && <NextStep next={next} />}
+
+        <p style={ui.meta}>
+          Orientación basada en tus respuestas, no una garantía de seguridad. Consulta condiciones, parte meteorológico y profesionales locales antes de salir.
         </p>
-      </Disclosure>
-
-      <SectionTitle>Tus mayores retos</SectionTitle>
-      <div style={styles.card}>
-        {priorities.length === 0 && <p style={styles.body}>Cumples todo lo que pide esta ruta.</p>}
-        {priorities.map((item, i) => {
-          const challenge = analysis?.challenges.find((c) => c.id === item.id);
-          return (
-            <div key={item.id} style={i > 0 ? styles.divided : undefined}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                <h3 style={styles.itemTitle}>{item.label}</h3>
-                <span style={{ ...styles.itemTitle, color: LEVEL_COLORS[levelFor(item.score)] }}>{item.score}</span>
-              </div>
-              <p style={styles.facts}>Tú: {item.yours}. La ruta pide: {item.required}.</p>
-              {challenge && <AiText text={challenge.explanation} source={source} />}
-            </div>
-          );
-        })}
       </div>
-      {keyStages.length > 0 && (
-        <div style={styles.card}>
-          <h3 style={styles.cardTitle}>{keyStages.length === 1 ? 'Tu etapa clave' : 'Tus etapas clave'}</h3>
-          {keyStages.map((k) => (
-            <StageRow key={k.stage.day} keyStage={k}>
-              {analysis?.stages.filter((s) => s.day === k.stage.day).slice(0, 1)
-                .map((s) => <AiText key={s.day} text={s.reason} source={source} />)}
-            </StageRow>
-          ))}
-        </div>
-      )}
-      <div style={styles.card}>
-        <h3 style={styles.cardTitle}>Riesgos de la ruta</h3>
-        {route.keyRisks.map((risk) => <p key={risk} style={{ ...styles.facts, padding: '4px 0' }}>{risk}</p>)}
-      </div>
-
-      <SectionTitle>Tu plan de preparación</SectionTitle>
-      {needsDoctor && (
-        <div role="note" style={{ ...styles.card, borderColor: Colors.danger }}>
-          <p style={styles.body}>
-            Has tenido síntomas graves de altitud. Consulta con un médico especializado en montaña antes de volver a subir.
-          </p>
-        </div>
-      )}
-      <div style={styles.card}>
-        {priorities.length === 0 && <p style={styles.body}>Mantén tu actividad habitual y llega descansado.</p>}
-        {priorities.map((item, i) => {
-          // Someone with severe symptoms needs a doctor, not training advice about altitude.
-          const step = needsDoctor && item.id === 'altitude' ? undefined : analysis?.plan.find((p) => p.id === item.id);
-          return (
-            <div key={item.id} style={{ display: 'flex', gap: 12, ...(i > 0 ? styles.divided : {}) }}>
-              <span style={styles.number}>{i + 1}</span>
-              <div style={{ flex: 1 }}>
-                <h3 style={styles.itemTitle}>{item.action}</h3>
-                {step && <p style={styles.body}>{step.how}</p>}
-                {step?.goal && <p style={{ ...styles.facts, marginTop: 4 }}><b>Lo tienes cuando:</b> {step.goal}</p>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <Disclosure title="Ver ejemplo de entrenamiento por semanas">
-        {plan.map((block) => <WeekCard key={block.weekRange} block={block} />)}
-      </Disclosure>
-
-      {!isReady && (
-        <>
-          <SectionTitle>Tu próxima montaña</SectionTitle>
-          {next
-            ? <NextMountainCard next={next} goal={route}>
-                {analysis?.nextMountain && <AiText text={analysis.nextMountain} source={source} />}
-              </NextMountainCard>
-            : (
-              <div style={styles.card}>
-                <p style={styles.body}>
-                  Ninguna ruta del catálogo sirve ahora como paso intermedio para lo que te falta. Empieza por tu plan de preparación.
-                </p>
-              </div>
-            )}
-        </>
-      )}
 
       {isAiAvailable && (
-        <>
-          <SectionTitle>Pregunta a tu asistente</SectionTitle>
-          <AssistantChat assistant={assistant} />
-        </>
+        <div style={ui.footer}>
+          <button onClick={() => open('assistant')} style={ui.primary}><Icon name="chat" size={20} /> Preguntar al asistente</button>
+        </div>
       )}
 
-      <p style={styles.note}>
-        Orientación basada en tus respuestas, no una garantía de seguridad. Consulta condiciones, parte meteorológico y profesionales locales antes de salir.
-      </p>
+      {openSheet === 'score' && (
+        <Sheet title="Cómo se calcula" onClose={close}>
+          <p style={ui.body}>Tu nota es la más baja de los dos bloques. En la parte técnica manda la habilidad más floja.</p>
+          <Block title="Condición física" block={readiness.physical} />
+          <Block title="Experiencia técnica" block={readiness.technical} />
+        </Sheet>
+      )}
+      {openSheet === 'weeks' && (
+        <Sheet title="Plan por semanas" subtitle="Un ejemplo para adaptar a tu ritmo" onClose={close}>
+          {readiness.plan.map((block) => <Weeks key={block.weekRange} block={block} />)}
+        </Sheet>
+      )}
+      {isAiAvailable && openSheet === 'assistant' && (
+        <AssistantPanel assistant={assistant} routeName={route.name} priorities={priorities} next={next} needsDoctor={needsDoctor} onClose={close} />
+      )}
     </>
   );
 }
 
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 style={styles.sectionTitle}>{children}</h2>;
-}
-
-function Disclosure({ title, children }: { title: string; children: React.ReactNode }) {
+function Score({ readiness, onExplain }: { readiness: RouteReadiness; onExplain: () => void }) {
+  const { score, level, verdict, physical, technical } = readiness;
   return (
-    <details style={{ marginBottom: 12 }}>
-      <summary style={styles.disclosure}>{title}</summary>
-      <div style={{ paddingTop: 8 }}>{children}</div>
-    </details>
-  );
-}
-
-function StageRow({ keyStage, children }: { keyStage: KeyStage; children: React.ReactNode }) {
-  const { stage, exceedsGain, exceedsHours, isAltitudeTest } = keyStage;
-  const reasons = [
-    exceedsGain && 'más subida de la que has hecho en un día',
-    exceedsHours && 'más horas que tu salida más larga',
-    isAltitudeTest && 'el punto más alto de la ruta',
-  ].filter(Boolean).join(', ');
-  return (
-    <div style={styles.divided}>
-      <h4 style={styles.itemTitle}>Etapa {stage.day}: {stage.name}</h4>
-      <p style={styles.facts}>
-        {stage.distanceKm.toLocaleString('es-ES')} km
-        {stage.elevationGain !== null && ` · ${stage.elevationGain.toLocaleString('es-ES')} m de subida`}
-        {` · ${stage.estimatedHours.join('-')} h`}
-      </p>
-      {reasons && <p style={{ ...styles.facts, color: Colors.text_primary, fontWeight: 600 }}>{reasons[0].toUpperCase() + reasons.slice(1)}</p>}
-      {children}
-    </div>
-  );
-}
-
-function NextMountainCard({ next, goal, children }: { next: NextMountain; goal: TrekRoute; children: React.ReactNode }) {
-  const navigate = useNavigate();
-  return (
-    <div style={styles.card}>
-      <button onClick={() => navigate(`/route/${next.route.id}`)} style={styles.routeLink}>
-        <span>{next.route.name}</span>
-        <span className="material-symbols-outlined" aria-hidden style={{ fontSize: 20 }}>chevron_right</span>
-      </button>
-      <p style={styles.facts}>{next.route.country} · Tu preparación: {next.score}/100</p>
-      <p style={styles.facts}>Practicas: {next.practises.join(', ').toLowerCase()}</p>
-      {!next.isWithinReach && (
-        <p style={{ ...styles.body, marginTop: 8 }}>
-          Todavía no estás listo para ella, pero es la más asequible del catálogo que entrena lo que te falta. Empieza por tu plan.
-        </p>
-      )}
-      <table style={styles.table}>
-        <thead>
-          <tr><td /><th style={styles.th}>{next.route.name}</th><th style={styles.th}>{goal.name}</th></tr>
-        </thead>
-        <tbody>
-          {next.comparison.map((row) => (
-            <tr key={row.label}>
-              <th scope="row" style={{ ...styles.td, textAlign: 'left', paddingLeft: 0, fontWeight: 400, color: Colors.text_secondary }}>{row.label}</th>
-              <td style={styles.td}>{row.step}</td>
-              <td style={styles.td}>{row.goal}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {children}
-    </div>
-  );
-}
-
-function BlockCard({ title, block }: { title: string; block: ReadinessBlock }) {
-  return (
-    <div style={{ ...styles.card, marginBottom: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8 }}>
-        <h2 style={{ fontSize: 16, fontWeight: 700, fontFamily: 'var(--font-display)', color: Colors.text_primary }}>{title}</h2>
-        <span style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--font-display)', color: LEVEL_COLORS[block.level] }}>{block.score}</span>
+    <section>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <span aria-label={`${score} de 100`} style={{ ...ui.figure, fontSize: 72, lineHeight: 1, letterSpacing: '-0.05em' }}>{score}</span>
+        <p style={{ ...ui.h2, flex: 1 }}>{verdict}</p>
       </div>
-      {block.items.map((item) => {
-        const color = LEVEL_COLORS[levelFor(item.score)];
-        return (
-          <div key={item.id} style={{ padding: '10px 0', borderTop: `1px solid ${Colors.border}` }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 600 }}>
-              <span style={{ color: Colors.text_primary }}>{item.label}</span>
-              <span style={{ color, fontVariantNumeric: 'tabular-nums' }}>{item.score}</span>
-            </div>
-            <div style={{ height: 4, borderRadius: 2, background: Colors.surface_subtle, margin: '6px 0', overflow: 'hidden' }}>
-              <div style={{ width: `${item.score}%`, height: '100%', background: color }} />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 12, color: Colors.text_secondary }}>
-              <span>Tú: {item.yours}</span>
-              <span style={{ textAlign: 'right' }}>Ruta: {item.required}</span>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function WeekCard({ block }: { block: WeekBlock }) {
-  const [expanded, setExpanded] = useState(false);
-  const phaseColor = block.phase === 'Base' ? Colors.secondary : block.phase === 'Desarrollo' ? Colors.warning : Colors.primary;
-
-  return (
-    <div style={{ ...styles.card, marginBottom: 8, padding: 0, overflow: 'hidden', cursor: 'pointer' }}
-      onClick={() => setExpanded(e => !e)}>
-      <div style={{ display: 'flex', alignItems: 'center', padding: 14, gap: 10 }}>
-        <span style={{
-          background: `${phaseColor}20`, color: phaseColor, borderRadius: 8,
-          padding: '4px 10px', fontSize: 13, fontFamily: 'var(--font-display)',
-        }}>
-          {block.phase}
+      <div style={{ position: 'relative', height: 10, marginTop: 20, borderRadius: 5, background: Colors.surface_variant }}>
+        <div style={{ width: `${score}%`, height: '100%', borderRadius: 5, background: LEVEL_COLORS[level] }} />
+        <div style={{ position: 'absolute', left: `${READY_SCORE}%`, top: -5, width: 2, height: 20, background: Colors.text_primary }} />
+      </div>
+      <div style={{ ...ui.meta, position: 'relative', marginTop: 10 }}>
+        Física {physical.score}, técnica {technical.score}
+        <span style={{ position: 'absolute', left: `${READY_SCORE}%`, transform: 'translateX(-9px)', whiteSpace: 'nowrap', fontWeight: 600, color: Colors.text_primary }}>
+          {READY_SCORE}, listo
         </span>
-        <span style={{ flex: 1, fontSize: 13, color: Colors.text_secondary }}>{block.weekRange}</span>
-        <span className="material-symbols-outlined" style={{ fontSize: 16, color: Colors.text_secondary }}>{expanded ? 'expand_less' : 'expand_more'}</span>
       </div>
-      {expanded && (
-        <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <DetailRow label="Fuerza" value={block.fuerza} />
-          <DetailRow label="Cardio" value={block.cardio} />
-          <DetailRow label="Desnivel" value={block.desnivel} />
-          <div style={{
-            background: Colors.surface_subtle, borderRadius: 8, padding: 10,
-            fontSize: 12, color: Colors.text_secondary, lineHeight: 1.4,
-          }}>
-            {block.nota}
-          </div>
-        </div>
-      )}
-    </div>
+      <button onClick={onExplain} style={{ ...ui.textButton, marginTop: 6 }}>Cómo se calcula <Icon name="chevron_right" size={18} /></button>
+    </section>
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+/** What the person has done against what the route asks for, with the way to close the distance right below */
+function Gap({ item }: { item: ReadinessItem }) {
   return (
-    <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-      <div style={{ flex: 1 }}>
-        <div style={{
-          fontSize: 10, color: Colors.text_secondary, fontWeight: 700,
-          textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 2,
-        }}>{label}</div>
-        <div style={{ fontSize: 13, color: Colors.text_primary, lineHeight: 1.5 }}>{value}</div>
-      </div>
-    </div>
+    <li style={{ ...ui.listItem, padding: '16px 0 18px' }}>
+      <h3 style={ui.h3}>{item.label}</h3>
+      <Comparison item={item} />
+      <p style={{ ...ui.body, marginTop: 10 }}>{item.action}</p>
+    </li>
   );
 }
 
-const styles: Record<string, React.CSSProperties> = {
-  card: {
-    background: Colors.surface, borderRadius: 16, border: `1px solid ${Colors.border}`,
-    padding: 16, marginBottom: 12, display: 'flex', flexDirection: 'column',
-  },
-  sectionTitle: {
-    fontSize: 18, fontFamily: 'var(--font-display)', fontWeight: 700, color: Colors.text_primary, margin: '28px 0 10px',
-  },
-  cardTitle: { fontSize: 15, fontFamily: 'var(--font-display)', fontWeight: 700, color: Colors.text_primary, marginBottom: 6 },
-  itemTitle: { fontSize: 14, fontWeight: 700, lineHeight: 1.4, color: Colors.text_primary, margin: 0 },
-  divided: { borderTop: `1px solid ${Colors.border}`, marginTop: 12, paddingTop: 12 },
-  body: { fontSize: 14, lineHeight: 1.55, color: Colors.text_primary },
-  facts: { fontSize: 13, lineHeight: 1.5, color: Colors.text_secondary },
-  note: { fontSize: 12, lineHeight: 1.5, color: Colors.text_secondary, margin: '4px 4px 12px' },
-  number: {
-    width: 24, height: 24, borderRadius: 12, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-    background: Colors.primary, color: Colors.on_primary, fontSize: 13, fontWeight: 700,
-  },
-  disclosure: { fontSize: 14, fontWeight: 600, color: Colors.secondary, cursor: 'pointer', padding: '12px 4px' },
-  routeLink: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', minHeight: 44, padding: 0,
-    border: 'none', background: 'none', color: Colors.text_primary, fontSize: 16, fontWeight: 700, textAlign: 'left', cursor: 'pointer',
-  },
-  table: { width: '100%', borderCollapse: 'collapse', margin: '12px 0', fontVariantNumeric: 'tabular-nums' },
-  th: { fontSize: 12, lineHeight: 1.3, fontWeight: 700, color: Colors.text_primary, textAlign: 'right', verticalAlign: 'bottom', padding: '0 0 6px 8px', width: '34%' },
-  td: { fontSize: 13, color: Colors.text_primary, textAlign: 'right', padding: '8px 0 8px 8px', borderTop: `1px solid ${Colors.border}` },
-};
+function Comparison({ item }: { item: ReadinessItem }) {
+  const level = levelFor(item.score);
+  return (
+    <>
+      <div style={{ height: 8, margin: '10px 0 8px', borderRadius: 4, background: Colors.surface_variant }}>
+        <div style={{ width: `${item.score}%`, height: '100%', borderRadius: 4, background: LEVEL_COLORS[level] }} />
+      </div>
+      <dl style={{ display: 'flex', justifyContent: 'space-between', gap: 20, fontSize: 14, lineHeight: 1.4 }}>
+        <div><dt style={{ color: Colors.text_secondary }}>Tú</dt><dd style={{ fontWeight: 600 }}>{item.yours}</dd></div>
+        <div style={{ textAlign: 'right' }}><dt style={{ color: Colors.text_secondary }}>La ruta pide</dt><dd style={{ fontWeight: 600 }}>{item.required}</dd></div>
+      </dl>
+    </>
+  );
+}
+
+function NextStep({ next }: { next: NextMountain | null }) {
+  if (!next) {
+    return (
+      <section>
+        <h2 style={ui.h2}>Prueba antes con</h2>
+        <p style={{ ...ui.body, marginTop: 8 }}>
+          Ninguna ruta del catálogo sirve ahora como paso intermedio para lo que te falta. Empieza por los puntos de arriba.
+        </p>
+      </section>
+    );
+  }
+  const { route, score, practises, isWithinReach } = next;
+  return (
+    <section>
+      <h2 style={{ ...ui.h2, marginBottom: 14 }}>Prueba antes con</h2>
+      <div style={{ padding: '4px 16px', borderRadius: 16, border: `1px solid ${Colors.border}`, background: Colors.surface }}>
+        <LinkRow to={`/route/${route.id}`} title={route.name} trailing={<ScoreFigure score={score} />}
+          meta={`${formatDays(route.durationDays)} en ${formatCountries(route)}. Practicas ${formatList(practises).toLowerCase()}.`}>
+          {!isWithinReach && (
+            <span style={{ ...ui.meta, display: 'block', marginTop: 6 }}>
+              Todavía no estás listo para ella, pero es la más asequible que entrena lo que te falta.
+            </span>
+          )}
+        </LinkRow>
+      </div>
+    </section>
+  );
+}
+
+function Block({ title, block }: { title: string; block: ReadinessBlock }) {
+  return (
+    <section style={{ marginTop: 24 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <h3 style={{ ...ui.h2, fontSize: 18 }}>{title}</h3>
+        <span style={{ ...ui.figure, fontSize: 22, color: LEVEL_TEXT_COLORS[block.level] }}>{block.score}</span>
+      </div>
+      <ul style={ui.list}>
+        {block.items.map((item) => (
+          <li key={item.id} style={{ ...ui.listItem, padding: '14px 0' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <h4 style={ui.h3}>{item.label}</h4>
+              <span style={{ ...ui.figure, fontSize: 16 }}>{item.score}</span>
+            </div>
+            <Comparison item={item} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Weeks({ block }: { block: WeekBlock }) {
+  const lines = [['Fuerza', block.fuerza], ['Cardio', block.cardio], ['Desnivel', block.desnivel]];
+  return (
+    <section style={{ ...ui.listItem, padding: '18px 0' }}>
+      <h3 style={{ ...ui.h2, fontSize: 18 }}>{block.weekRange}</h3>
+      <p style={ui.meta}>{block.phase}</p>
+      <dl style={{ marginTop: 12, display: 'grid', gap: 10 }}>
+        {lines.map(([label, value]) => (
+          <div key={label}><dt style={{ ...ui.meta, fontWeight: 600 }}>{label}</dt><dd style={ui.body}>{value}</dd></div>
+        ))}
+      </dl>
+      <p style={{ ...ui.body, marginTop: 10 }}>{block.nota}</p>
+    </section>
+  );
+}
