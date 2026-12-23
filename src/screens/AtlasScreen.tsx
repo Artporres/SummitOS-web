@@ -11,31 +11,38 @@ import { stagesByRoute } from '../data/stages';
 import { useSheet } from '../hooks/useSheet';
 import { EMPTY_FILTERS, useAtlasStore } from '../store/atlasStore';
 import { useUserProfileStore } from '../store/userProfileStore';
-import { Colors, LEVEL_COLORS } from '../theme/colors';
+import { Colors, LEVEL_TEXT_COLORS } from '../theme/colors';
 import { ui } from '../theme/ui';
 import type { AtlasFilters, TrekRoute } from '../types';
 import { filterRoutes } from '../utils/atlasFilters';
 import { formatCountries, formatRoute } from '../utils/format';
 import { STATUS_OPTIONS } from '../utils/myRoutes';
-import { evaluateReadiness } from '../utils/readiness';
+import { evaluateReadiness, levelFor } from '../utils/readiness';
 import { searchRoutes } from '../utils/routeSearch';
 import { seasonLabel } from '../utils/season';
 
-const NOTICE_COLOR = '#6B21A8';
 const FOCUS_ZOOM = 7;
+/** From here on there is room for the score of each route; further out they are plain dots */
+const LABEL_ZOOM = 7;
 /** Room the preview takes at the bottom of the map */
 const PREVIEW_HEIGHT = 280;
 
-function dotIcon(color: string, isMine: boolean, isSelected: boolean) {
-  const size = isSelected ? 26 : isMine ? 20 : 14;
-  // The touch area is larger than the dot.
-  const area = Math.max(size, 30);
-  const ring = isMine ? `3px solid ${Colors.primary}` : '2px solid white';
+interface MarkerLook { score: number | undefined; hasNotice: boolean; isSelected: boolean; isClose: boolean }
+
+/** Says what it means by itself, so the map needs no legend: the score, or a warning sign */
+function routeIcon({ score, hasNotice, isSelected, isClose }: MarkerLook) {
+  const isLabel = (isSelected || isClose) && (hasNotice || score !== undefined);
+  const [width, height] = isLabel ? [40, 28] : isSelected ? [22, 22] : [14, 14];
+  const background = isSelected ? Colors.tertiary_container : isLabel ? Colors.surface : Colors.primary;
+  const color = isSelected ? Colors.on_cta : hasNotice ? Colors.danger : score !== undefined ? LEVEL_TEXT_COLORS[levelFor(score)] : '';
+  const content = !isLabel ? '' : hasNotice ? '<span class="material-symbols-outlined" style="font-size:18px">warning</span>' : score;
+  // The touch area is larger than the drawing.
+  const [areaW, areaH] = [Math.max(width, 32), Math.max(height, 32)];
   return L.divIcon({
     className: '',
-    html: `<div style="width:${area}px;height:${area}px;display:flex;align-items:center;justify-content:center"><div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:${ring};box-shadow:0 1px 4px rgba(0,0,0,0.35)"></div></div>`,
-    iconSize: [area, area],
-    iconAnchor: [area / 2, area / 2],
+    html: `<div style="width:${areaW}px;height:${areaH}px;display:flex;align-items:center;justify-content:center"><div style="box-sizing:border-box;width:${width}px;height:${height}px;display:flex;align-items:center;justify-content:center;border-radius:${isLabel ? 10 : 11}px;background:${background};color:${color};${isLabel ? '' : 'border:2px solid white;'}box-shadow:0 1px 5px rgba(6,27,14,0.35);font:700 15px var(--font-display)">${content}</div></div>`,
+    iconSize: [areaW, areaH],
+    iconAnchor: [areaW / 2, areaH / 2],
   });
 }
 
@@ -57,11 +64,6 @@ export default function AtlasScreen() {
   const filterCount = Object.values(filters).filter(Boolean).length;
   const showResults = isSearching && query.trim() !== '';
 
-  const colorOf = (route: TrekRoute) => {
-    if (route.notice?.level === 'danger') return NOTICE_COLOR;
-    const level = levels.get(route.id)?.level;
-    return level ? LEVEL_COLORS[level] : Colors.secondary;
-  };
   const select = (route: TrekRoute) => {
     useAtlasStore.setState({ selectedId: route.id });
     if (!map) return;
@@ -106,13 +108,15 @@ export default function AtlasScreen() {
           <MapMemory />
           {results.map((route) => (
             <Marker key={route.id} position={[route.coordinates.latitude, route.coordinates.longitude]} title={route.name} alt={route.name}
-              icon={dotIcon(colorOf(route), route.id in myRoutes, route.id === selected?.id)} zIndexOffset={route.id === selected?.id ? 1000 : 0}
+              icon={routeIcon({
+                score: levels.get(route.id)?.score, hasNotice: route.notice?.level === 'danger',
+                isSelected: route.id === selected?.id, isClose: view.zoom >= LABEL_ZOOM,
+              })} zIndexOffset={route.id === selected?.id ? 1000 : 0}
               eventHandlers={{ click: () => select(route) }} />
           ))}
         </MapContainer>
 
         {showResults && <Results results={results} onPick={pick} hasFilters={filterCount > 0} />}
-        {!showResults && !selected && <Legend hasProfile={profile !== null} />}
         {!showResults && selected && (
           <Preview route={selected} score={levels.get(selected.id)?.score} status={STATUS_OPTIONS.find((o) => o.value === myRoutes[selected.id]?.status)?.label} />
         )}
@@ -181,24 +185,6 @@ function Preview({ route, score, status }: { route: TrekRoute; score: number | u
       <RouteShape stages={stagesByRoute[route.id] ?? []} height={64} />
       <Link to={`/route/${route.id}`} style={ui.primary}>Ver ruta</Link>
     </section>
-  );
-}
-
-function Legend({ hasProfile }: { hasProfile: boolean }) {
-  const items = hasProfile
-    ? [['Listo', LEVEL_COLORS.green], ['Cerca', LEVEL_COLORS.orange], ['Todavía no', LEVEL_COLORS.red], ['Con aviso', NOTICE_COLOR]]
-    : [['Ruta', Colors.secondary], ['Con aviso', NOTICE_COLOR]];
-  return (
-    <ul aria-label="Colores del mapa" style={{
-      position: 'absolute', left: 12, bottom: 24, zIndex: 1000, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: '4px 12px',
-      padding: '8px 12px', borderRadius: 12, background: Colors.surface, fontSize: 13,
-    }}>
-      {items.map(([label, color]) => (
-        <li key={label} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span aria-hidden style={{ width: 10, height: 10, borderRadius: 5, background: color }} />{label}
-        </li>
-      ))}
-    </ul>
   );
 }
 
