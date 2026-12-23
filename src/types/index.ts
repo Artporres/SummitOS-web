@@ -33,6 +33,14 @@ export interface RouteNotice {
   checkedAt: string;
 }
 
+export type RouteStatus = 'saved' | 'planned' | 'completed';
+
+export interface MyRoute {
+  status: RouteStatus;
+  /** YYYY or YYYY-MM */
+  completedOn?: string;
+}
+
 export type DurationRange = '1_day' | '2_3_days' | '4_6_days' | '7_plus_days';
 export type DistanceRange = 'under_20km' | '20_50km' | '50_100km' | 'over_100km';
 export type ElevationGainRange = 'under_1000' | '1000_3000' | '3000_6000' | 'over_6000';
@@ -45,8 +53,6 @@ export interface AtlasFilters {
   technicalDifficulty: TechnicalDifficultyFilter | null;
   maxAltitude: number | null;
   type: RouteType | null;
-  showFavoritesOnly: boolean;
-  showCompletedOnly: boolean;
   showSuitableOnly: boolean;
 }
 

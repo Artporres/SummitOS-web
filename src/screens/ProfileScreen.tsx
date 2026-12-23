@@ -3,36 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { routes } from '../data/routes';
 import { Colors } from '../theme/colors';
 import { useUserProfileStore } from '../store/userProfileStore';
+import { completedStats, routesWithStatus } from '../utils/myRoutes';
+import type { CompletedStats } from '../utils/myRoutes';
 import { evaluateReadiness } from '../utils/readiness';
-import type { TrekRoute } from '../types';
-
-function getLevelBadge(completedCount: number): { label: string; color: string } {
-  if (completedCount >= 20) return { label: 'PRO ELITE', color: Colors.tertiary_container };
-  if (completedCount >= 10) return { label: 'AVANZADO', color: Colors.success };
-  if (completedCount >= 3) return { label: 'INTERMEDIO', color: Colors.primary };
-  if (completedCount >= 1) return { label: 'INICIADO', color: Colors.secondary };
-  return { label: 'NOVATO', color: Colors.text_secondary };
-}
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
-  const { profile, hasProfile, profileDraft, clearProfile, favoriteRouteIds, completedRouteIds } = useUserProfileStore();
+  const { profile, hasProfile, profileDraft, clearProfile, myRoutes } = useUserProfileStore();
 
-  const completedRoutes = useMemo(
-    () => completedRouteIds.map((id) => routes.find((r) => r.id === id)).filter(Boolean) as TrekRoute[],
-    [completedRouteIds],
-  );
-  const favoriteRoutes = useMemo(
-    () => favoriteRouteIds.map((id) => routes.find((r) => r.id === id)).filter(Boolean) as TrekRoute[],
-    [favoriteRouteIds],
-  );
-
-  const totalAlt = useMemo(
-    () => completedRoutes.reduce((sum, r) => sum + r.maxAltitude, 0),
-    [completedRoutes],
-  );
-
-  const badge = getLevelBadge(completedRoutes.length);
+  const stats = useMemo(() => completedStats(routesWithStatus(myRoutes, 'completed')), [myRoutes]);
   const reach = useMemo(() => {
     if (!profile) return null;
     const results = routes.filter((r) => r.notice?.level !== 'danger').map((r) => evaluateReadiness(profile, r));
@@ -55,44 +34,31 @@ export default function ProfileScreen() {
           <div style={styles.avatarWrap}>
             <span className="material-symbols-outlined" style={{ fontSize: 32, color: Colors.text_secondary }}>person</span>
           </div>
-          <button onClick={() => navigate('/profile/edit')} style={styles.settingsBtn}>
+          <button onClick={() => navigate('/profile/edit')} aria-label="Editar perfil" style={styles.settingsBtn}>
             <span className="material-symbols-outlined" style={{ fontSize: 20, color: Colors.on_primary }}>settings</span>
           </button>
         </div>
         <div style={{ marginTop: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h1 style={styles.headerName}>Perfil de montaña</h1>
-            <span style={{ ...styles.badge, background: badge.color }}>{badge.label}</span>
-          </div>
-        </div>
-
-        {/* Stats row */}
-        <div style={styles.statsRow}>
-          <div style={styles.statCol}>
-            <span style={styles.statNum}>{completedRoutes.length}</span>
-            <span style={styles.statLabel}>RUTAS</span>
-          </div>
-          <div style={styles.statCol}>
-            <span style={styles.statNum}>{totalAlt > 999 ? `${(totalAlt / 1000).toFixed(1).replace('.', ',')}k` : totalAlt}</span>
-            <span style={styles.statLabel}>ALT. TOTAL</span>
-          </div>
-          <div style={styles.statCol}>
-            <span style={styles.statNum}>{favoriteRoutes.length}</span>
-            <span style={styles.statLabel}>GUARDADAS</span>
-          </div>
+          <h1 style={styles.headerName}>Perfil de montaña</h1>
         </div>
       </div>
 
       {/* Content */}
       <div style={styles.content}>
+        <section style={{ marginBottom: 32 }}>
+          <SectionTitle>Lo que has hecho</SectionTitle>
+          {stats ? <Achievements stats={stats} /> : (
+            <div style={styles.readinessCard}>
+              <p style={styles.emptyText}>Marca una ruta como completada para ver aquí tus kilómetros, desnivel y países.</p>
+            </div>
+          )}
+          <button onClick={() => navigate('/my-routes?tab=completed')} style={styles.editBtn}>Ver mis rutas</button>
+        </section>
+
         {/* Summit Prep & Readiness */}
         {hasProfile && profile && reach ? (
           <section style={{ marginBottom: 32 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-              <div style={{ width: 4, height: 20, borderRadius: 2, background: Colors.tertiary_container }} />
-              <h2 style={styles.sectionTitle}>Rutas a tu alcance</h2>
-            </div>
-
+            <SectionTitle>Rutas a tu alcance</SectionTitle>
             <div style={styles.readinessCard}>
               <div style={{ fontSize: 32, fontFamily: 'var(--font-display)', fontWeight: 700, color: Colors.text_primary }}>
                 {reach.ready} <span style={{ fontSize: 16, color: Colors.text_secondary }}>de {routes.length} rutas</span>
@@ -134,28 +100,6 @@ export default function ProfileScreen() {
           </section>
         )}
 
-        {/* Completed Routes */}
-        <RouteListSection
-          title="Completed Routes"
-          count={completedRoutes.length}
-          countLabel="LOGS"
-          routes={completedRoutes}
-          accentColor={Colors.success}
-          emptyText="No has marcado ninguna ruta como completada."
-          onRoutePress={(id) => navigate(`/route/${id}`)}
-        />
-
-        {/* Favorite Treks */}
-        <RouteListSection
-          title="Favorite Treks"
-          count={favoriteRoutes.length}
-          countLabel="SAVED"
-          routes={favoriteRoutes}
-          accentColor={Colors.tertiary_container}
-          emptyText="No has guardado rutas como favoritas."
-          onRoutePress={(id) => navigate(`/route/${id}`)}
-        />
-
         {hasProfile && (
           <div style={{ marginTop: 24, marginBottom: 40 }}>
             <button onClick={handleClear} style={styles.clearBtn}>
@@ -164,6 +108,45 @@ export default function ProfileScreen() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+      <div style={{ width: 4, height: 20, borderRadius: 2, background: Colors.tertiary_container }} />
+      <h2 style={styles.sectionTitle}>{children}</h2>
+    </div>
+  );
+}
+
+function Achievements({ stats }: { stats: CompletedStats }) {
+  const format = (n: number) => n.toLocaleString('es-ES');
+  return (
+    <>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <MetricCard value={format(stats.count)} label={stats.count === 1 ? 'Ruta completada' : 'Rutas completadas'} unit="" />
+        <MetricCard value={format(stats.countries)} label={stats.countries === 1 ? 'País' : 'Países'} unit="" />
+        <MetricCard value={format(stats.distanceKm)} label="Distancia" unit="km" />
+        <MetricCard value={format(stats.gainM)} label={stats.gainIsMinimum ? 'Desnivel, al menos' : 'Desnivel'} unit="m" />
+      </div>
+      <dl style={{ ...styles.readinessCard, margin: '8px 0 0', padding: '4px 16px' }}>
+        <Record label="Ruta más larga" route={stats.longest.name} value={`${format(stats.longest.totalDistance)} km`} />
+        <Record label="Mayor altitud" route={stats.highest.name} value={`${format(stats.highest.maxAltitude)} m`} />
+      </dl>
+    </>
+  );
+}
+
+function Record({ label, route, value }: { label: string; route: string; value: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 0' }}>
+      <dt style={{ fontSize: 13, color: Colors.text_secondary }}>
+        {label}
+        <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: Colors.text_primary }}>{route}</span>
+      </dt>
+      <dd style={{ margin: 0, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', color: Colors.text_primary }}>{value}</dd>
     </div>
   );
 }
@@ -193,45 +176,6 @@ function MetricCard({ value, label, unit }: { value: string; label: string; unit
   );
 }
 
-function RouteListSection({ title, count, countLabel, routes, accentColor, emptyText, onRoutePress }: {
-  title: string; count: number; countLabel: string; routes: TrekRoute[];
-  accentColor: string; emptyText: string; onRoutePress: (id: string) => void;
-}) {
-  return (
-    <section style={{ marginBottom: 28 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <h2 style={styles.sectionTitle}>{title}</h2>
-        <span style={{ fontSize: 11, fontWeight: 700, color: accentColor, letterSpacing: '0.08em' }}>
-          {count} {countLabel}
-        </span>
-      </div>
-      {routes.length === 0 ? (
-        <div style={{ padding: 24, textAlign: 'center', color: Colors.text_secondary, fontSize: 13, background: Colors.surface, borderRadius: 16 }}>
-          {emptyText}
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {routes.slice(0, 5).map((route) => (
-            <button key={route.id} onClick={() => onRoutePress(route.id)} style={styles.routeCard}>
-              <div style={{ width: 48, height: 48, borderRadius: 12, background: Colors.surface_subtle, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <span className="material-symbols-outlined" style={{ fontSize: 20, color: Colors.primary }}>terrain</span>
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: Colors.text_primary, textTransform: 'uppercase' as const, letterSpacing: '0.02em' }}>
-                  {route.name}
-                </div>
-                <div style={{ fontSize: 12, color: Colors.text_secondary, marginTop: 2 }}>
-                  {route.country} · {route.totalDistance} km
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
 const styles: Record<string, React.CSSProperties> = {
   page: { height: '100%', display: 'flex', flexDirection: 'column', background: Colors.canvas, overflow: 'hidden' },
   header: {
@@ -251,27 +195,12 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 22, fontFamily: 'var(--font-display)', fontWeight: 700,
     color: Colors.on_primary, margin: 0, letterSpacing: '-0.02em',
   },
-  badge: {
-    fontSize: 9, fontWeight: 700, color: Colors.on_primary, padding: '3px 8px',
-    borderRadius: 4, letterSpacing: '0.06em',
-  },
-  statsRow: {
-    display: 'flex', justifyContent: 'flex-start', gap: 24, marginTop: 16,
-  },
-  statCol: { display: 'flex', flexDirection: 'column' as const },
-  statNum: {
-    fontSize: 20, fontFamily: 'var(--font-display)', fontWeight: 700,
-    color: Colors.on_primary, fontVariantNumeric: 'tabular-nums',
-  },
-  statLabel: {
-    fontSize: 9, fontWeight: 700, color: 'rgba(255,255,255,0.5)',
-    letterSpacing: '0.1em', marginTop: 2,
-  },
   content: { flex: 1, overflowY: 'auto' as const, padding: '24px 16px' },
   sectionTitle: {
     fontSize: 16, fontFamily: 'var(--font-display)', fontWeight: 700,
     color: Colors.text_primary, margin: 0,
   },
+  emptyText: { margin: 0, fontSize: 14, lineHeight: 1.5, color: Colors.text_secondary },
   readinessCard: {
     background: Colors.surface, border: `1px solid ${Colors.border}`, borderRadius: 16, padding: 20,
   },
@@ -291,11 +220,6 @@ const styles: Record<string, React.CSSProperties> = {
   ctaBtn: {
     width: '100%', padding: '14px 0', background: Colors.tertiary_container, color: Colors.on_primary,
     border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer',
-  },
-  routeCard: {
-    display: 'flex', alignItems: 'center', gap: 12, padding: 12,
-    background: Colors.surface, borderRadius: 16,
-    border: 'none', cursor: 'pointer', width: '100%', textAlign: 'left' as const,
   },
   clearBtn: {
     width: '100%', padding: '14px 0', borderRadius: 12, border: 'none',

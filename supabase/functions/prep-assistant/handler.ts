@@ -32,7 +32,8 @@ Reglas que no puedes romper:
 - "null" significa que no hay dato, no que sea cero. Si "desnivelEsMinimo" es true, el desnivel real es mayor. Si "confianzaDatos" es "low", avisa de que las cifras son orientativas.
 - "superaTuDesnivel" y "superaTusHoras" ya comparan cada etapa con lo máximo que ha hecho la persona. Úsalos en vez de calcularlo tú.
 - Los valores de "tiene" son intervalos de un cuestionario. No los conviertas en una cifra exacta ni supongas nada más sobre la persona.
-- No menciones los nombres de los campos del JSON ni los valores "low", "true" o "null".
+- La persona no sabe que recibes un JSON. No escribas nunca "JSON", ni nombres de campos, ni los valores "low", "true" o "null". Si falta un dato, di que la app no lo tiene.
+- Si "guiaObligatorio" es true, no se puede ir sin guía. Dilo cuando hables de autonomía, orientación o compañía, y no propongas ir solo con alguien con experiencia.
 - Si la ruta tiene un aviso de nivel "danger", eso va primero: la ruta no se debe hacer ahora, sea cual sea la puntuación.
 - No des diagnósticos ni medicación. Ante síntomas graves de altitud o enfermedades, remite a un médico.
 - Nunca garantices que algo es seguro. En material técnico, glaciar o trepada, un consejo escrito no sustituye a un curso o a un guía.
@@ -45,7 +46,7 @@ La persona ya ve en pantalla la puntuación, las cifras de las etapas y la compa
 - challenges: uno por cada elemento de "prioridades", con su mismo "id". explanation: 1 o 2 frases sobre cómo se notará ese punto en esta ruta concreta, en qué momento y con qué consecuencia. No digas aquí cómo entrenarlo.
 - stages: una por cada elemento de "etapasClave", con su mismo "dia". reason: 1 o 2 frases sobre por qué le costará a esta persona.
 - plan: uno por cada elemento de "prioridades", con su mismo "id" y en su mismo orden. how: 1 o 2 frases con el primer paso concreto para cumplir "accion". goal: 1 frase con una señal comprobable de que ya lo tiene. No hagas un calendario por semanas.
-- nextMountain: si "proximaMontana" es null, null. Si no, 2 o 3 frases: por qué le conviene, qué capacidad desarrolla, en qué se queda corta frente a la ruta objetivo y qué debería haber aprendido al terminarla. Si "aSuAlcance" es false, empieza por decir que todavía necesita prepararse para ella.
+- nextMountain: si "proximaMontana" es null, null. Si no, 2 o 3 frases: por qué le conviene, qué capacidad desarrolla, en qué se queda corta frente a la ruta objetivo y qué debería haber aprendido al terminarla. Solo desarrolla lo que aparece en "practica": no le atribuyas nada más. Para decir en qué se queda corta, usa solo los datos de "comparacion" en los que su valor es menor y nómbralos con precisión (los días totales no son lo mismo que el día más largo). No digas si la persona está preparada para ella: la app ya lo muestra.
 - suggestedQuestions: 3 preguntas cortas, en primera persona, que esta persona debería hacerse sobre esta ruta y que se puedan responder con el JSON.`;
 
 const QUESTION_PROMPT = `${COMMON_RULES}
@@ -54,7 +55,7 @@ Responde a la última pregunta. "analisisMostrado" es lo que ya le has explicado
 - answer: la respuesta directa y su motivo principal, en un máximo de 80 palabras.
 - facts: de 0 a 4 datos del JSON en los que te apoyas, uno por elemento.
 - estimates: de 0 a 3 cosas que deduces o calculas tú y que no están en el JSON. Todo consejo de entrenamiento con cifras va aquí.
-- unknowns: de 0 a 3 cosas necesarias para responder bien que no están en el JSON, y dónde consultarlas.
+- unknowns: de 0 a 3 cosas necesarias para responder bien que no están en el JSON, y dónde consultarlas. Antes de pedir un dato sobre la persona, comprueba que no esté ya en "tiene".
 No pongas como dato algo que sea una estimación. Si propone cambiar los días o unir etapas, razona con las etapas del JSON; dónde se puede dormir fuera de ellas es un desconocido. Si pregunta algo que no tiene que ver con preparar esta ruta, dilo en una frase y deja las listas vacías.`;
 
 function sameText(a: string, b: string): boolean {

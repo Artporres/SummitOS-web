@@ -133,6 +133,10 @@ function altitudeScore(p: MountainProfile, route: TrekRoute, required: number): 
   return score;
 }
 
+/** A guide required only for the summits does not make it mandatory for the whole route */
+export const isGuideMandatory = (route: TrekRoute) =>
+  route.permitsRequired.some((p) => /guía.*obligatori/i.test(p) && !/para cumbres/i.test(p));
+
 const GUIDE_SOLVES = ['navigation', 'autonomy'];
 
 function evaluateTechnical(p: MountainProfile, route: TrekRoute, d: Demands): ReadinessBlock {
@@ -140,6 +144,8 @@ function evaluateTechnical(p: MountainProfile, route: TrekRoute, d: Demands): Re
   const equipmentGap = d.equipment - p.equipment;
   // A guide covers navigation and decision-making, so a gap there never rules the route out.
   const guidedScore = (gap: number) => (gap <= 0 ? 100 : gap === 1 ? 60 : 45);
+
+  const guideAction = isGuideMandatory(route) ? 'Reserva un guía: en esta ruta es obligatorio.' : null;
 
   const items: ReadinessItem[] = [
     {
@@ -150,9 +156,9 @@ function evaluateTechnical(p: MountainProfile, route: TrekRoute, d: Demands): Re
     {
       id: 'navigation', label: 'Navegación', score: guidedScore(d.navigation - p.navigation),
       yours: optionLabel(NAVIGATION_OPTIONS, p.navigation), required: NAVIGATION_OPTIONS[d.navigation].label,
-      action: d.navigation === 2
+      action: guideAction ?? (d.navigation === 2
         ? 'Ve con guía o aprende a orientarte con mapa y brújula sin visibilidad.'
-        : 'Ve con guía o practica a seguir un track GPS en rutas conocidas.',
+        : 'Ve con guía o practica a seguir un track GPS en rutas conocidas.'),
     },
     {
       id: 'equipment', label: 'Material técnico',
@@ -165,7 +171,7 @@ function evaluateTechnical(p: MountainProfile, route: TrekRoute, d: Demands): Re
     {
       id: 'autonomy', label: 'Autonomía', score: guidedScore(d.autonomy - p.autonomy),
       yours: optionLabel(AUTONOMY_OPTIONS, p.autonomy), required: AUTONOMY_OPTIONS[d.autonomy].label,
-      action: 'Haz esta ruta con guía o con alguien que ya tenga experiencia en este terreno.',
+      action: guideAction ?? 'Haz esta ruta con guía o con alguien que ya tenga experiencia en este terreno.',
     },
   ];
 

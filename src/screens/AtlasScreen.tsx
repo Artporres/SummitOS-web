@@ -18,8 +18,6 @@ const EMPTY_FILTERS: AtlasFilters = {
   technicalDifficulty: null,
   maxAltitude: null,
   type: null,
-  showFavoritesOnly: false,
-  showCompletedOnly: false,
   showSuitableOnly: false,
 };
 
@@ -52,8 +50,7 @@ export default function AtlasScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
 
-  const { profile, hasProfile, favoriteRouteIds, completedRouteIds } =
-    useUserProfileStore();
+  const { profile, hasProfile, myRoutes } = useUserProfileStore();
 
   const scoreMap = useMemo<Record<string, number>>(() => {
     if (!hasProfile || !profile) return {};
@@ -65,8 +62,8 @@ export default function AtlasScreen() {
   }, [profile, hasProfile]);
 
   const filterApplied = useMemo(
-    () => filterRoutes(routes, filters, favoriteRouteIds, profile, completedRouteIds),
-    [filters, favoriteRouteIds, completedRouteIds, profile],
+    () => filterRoutes(routes, filters, profile),
+    [filters, profile],
   );
 
   const filteredRoutes = useMemo(() => searchRoutes(filterApplied, searchQuery), [filterApplied, searchQuery]);
@@ -94,9 +91,8 @@ export default function AtlasScreen() {
 
           const score = scoreMap[route.id];
           const hasScore = hasProfile && score !== undefined;
-          const isFav = favoriteRouteIds.includes(route.id);
-          const isDone = completedRouteIds.includes(route.id);
-          const color = route.notice?.level === 'danger' ? Colors.danger : isDone ? Colors.success : isFav ? Colors.favorite : hasScore ? scoreColor(score) : Colors.primary;
+          const status = myRoutes[route.id]?.status;
+          const color = route.notice?.level === 'danger' ? Colors.danger : status === 'completed' ? Colors.success : status ? Colors.favorite : hasScore ? scoreColor(score) : Colors.primary;
 
           return (
             <Marker

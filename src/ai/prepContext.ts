@@ -2,7 +2,7 @@ import type { MountainProfile, ReadinessItem, RouteReadiness, TrekRoute } from '
 import { findKeyStages, findPriorities, rateStages } from '../utils/prepInsights';
 import type { NextMountain } from '../utils/prepInsights';
 import { EQUIPMENT_OPTIONS, NAVIGATION_OPTIONS, optionLabel } from '../utils/profileQuestions';
-import { levelFor } from '../utils/readiness';
+import { isGuideMandatory, levelFor } from '../utils/readiness';
 
 /** Actions whose on-screen text would reveal body weight or altitude symptoms */
 const NEUTRAL_ACTIONS: Record<string, string> = {
@@ -41,6 +41,7 @@ export function buildPrepContext(
       zonaRemota: route.requirements.remote,
       riesgos: route.keyRisks,
       permisos: route.permitsRequired,
+      guiaObligatorio: isGuideMandatory(route),
       descripcion: route.shortDescription,
       aviso: route.notice ? { nivel: route.notice.level, texto: route.notice.text, revisado: route.notice.checkedAt } : null,
       confianzaDatos: route.dataConfidence,

@@ -2,10 +2,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { routes } from '../data/routes';
 import { stagesByRoute } from '../data/stages';
 import { routeSources } from '../data/routeSources';
+import { RouteStatusPicker } from '../components/RouteStatusPicker';
 import { RouteNoticeCard } from '../components/RouteNoticeCard';
-import { Colors, Difficulty } from '../theme/colors';
+import { Colors } from '../theme/colors';
 import { Gradients } from '../theme/theme';
-import { useUserProfileStore } from '../store/userProfileStore';
 import { Stage } from '../types';
 
 const TYPE_LABELS: Record<string, string> = {
@@ -18,7 +18,6 @@ const CONFIDENCE_LABELS = { high: 'alta', medium: 'media', low: 'baja' } as cons
 export default function TrekBriefScreen() {
   const { routeId } = useParams<{ routeId: string }>();
   const navigate = useNavigate();
-  const { favoriteRouteIds, toggleFavorite, completedRouteIds, toggleCompleted } = useUserProfileStore();
 
   const trek = routes.find((r) => r.id === routeId);
   if (!trek) {
@@ -30,8 +29,6 @@ export default function TrekBriefScreen() {
   }
 
   const stages: Stage[] = stagesByRoute[routeId ?? ''] ?? [];
-  const isFavorite = favoriteRouteIds.includes(trek.id);
-  const isCompleted = completedRouteIds.includes(trek.id);
 
   const briefText = buildBriefText(trek);
 
@@ -46,18 +43,6 @@ export default function TrekBriefScreen() {
           <button onClick={() => navigate(-1)} style={styles.backBtn}>
             <span className="material-symbols-outlined" style={{ fontSize: 20 }}>arrow_back</span>
           </button>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => toggleCompleted(trek.id)} style={styles.heroIconBtn}>
-              <span className="material-symbols-outlined" style={{ fontSize: 20, fontVariationSettings: isCompleted ? "'FILL' 1" : "'FILL' 0", color: isCompleted ? Colors.success : 'rgba(255,255,255,0.7)' }}>
-                check_circle
-              </span>
-            </button>
-            <button onClick={() => toggleFavorite(trek.id)} style={styles.heroIconBtn}>
-              <span className="material-symbols-outlined" style={{ fontSize: 20, fontVariationSettings: isFavorite ? "'FILL' 1" : "'FILL' 0", color: isFavorite ? Colors.tertiary_container : 'rgba(255,255,255,0.7)' }}>
-                bookmark
-              </span>
-            </button>
-          </div>
         </div>
 
         <div style={styles.heroBody}>
@@ -75,6 +60,7 @@ export default function TrekBriefScreen() {
         {trek.notice && (
           <section style={{ padding: '24px 24px 0' }}><RouteNoticeCard notice={trek.notice} /></section>
         )}
+        <section style={{ padding: '24px 24px 0' }}><RouteStatusPicker routeId={trek.id} /></section>
         {/* Editorial Stats Grid */}
         <section style={{ padding: '32px 24px' }}>
           <div style={styles.statsGrid}>
@@ -255,11 +241,6 @@ const styles: Record<string, React.CSSProperties> = {
   backBtn: {
     width: 38, height: 38, borderRadius: 12, border: 'none', cursor: 'pointer',
     background: 'rgba(255,255,255,0.12)', color: Colors.on_primary,
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-  },
-  heroIconBtn: {
-    width: 38, height: 38, borderRadius: 12, border: 'none', cursor: 'pointer',
-    background: 'rgba(255,255,255,0.12)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
   heroBody: { padding: '20px 24px 0' },

@@ -52,9 +52,7 @@ export function matchDifficulty(route: TrekRoute, difficulty: TechnicalDifficult
 export function filterRoutes(
   routes: TrekRoute[],
   filters: AtlasFilters,
-  favoriteIds: string[],
   profile: MountainProfile | null,
-  completedIds: string[] = [],
 ): TrekRoute[] {
   return routes.filter((route) => {
     if (filters.durationRange && !matchDuration(route, filters.durationRange)) return false;
@@ -63,22 +61,8 @@ export function filterRoutes(
     if (filters.technicalDifficulty && !matchDifficulty(route, filters.technicalDifficulty)) return false;
     if (filters.maxAltitude !== null && !matchAltitude(route, filters.maxAltitude)) return false;
     if (filters.type !== null && route.type !== filters.type) return false;
-    if (filters.showFavoritesOnly && !favoriteIds.includes(route.id)) return false;
-    if (filters.showCompletedOnly && !completedIds.includes(route.id)) return false;
     if (filters.showSuitableOnly && route.notice?.level === 'danger') return false;
     if (filters.showSuitableOnly && profile && evaluateReadiness(profile, route).level !== 'green') return false;
     return true;
   });
 }
-
-// ── Mock example ──────────────────────────────────────────────────────────────
-// import { routes } from '../data/routes';
-// const result = filterRoutes(routes, {
-//   durationRange: '4_6_days',
-//   distanceRange: '50_100km',
-//   elevationGainRange: '1000_3000',
-//   technicalDifficulty: 'moderate',
-//   showFavoritesOnly: false,
-//   showSuitableOnly: false,
-// }, [], null);
-// → Rutas de 4-6 días, 50-100 km, 1000-3000 m desnivel y dificultad técnica moderada

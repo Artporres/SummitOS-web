@@ -1,10 +1,14 @@
 import { create } from 'zustand';
-import { MountainProfile } from '../types';
+import { MountainProfile, RouteStatus } from '../types';
+import { fromLegacyLists, parseMyRoutes } from '../utils/myRoutes';
+import type { MyRoutes } from '../utils/myRoutes';
 import { isCompleteProfile } from '../utils/profileQuestions';
 
 const PROFILE_KEY = 'summitos_profile';
-const FAVORITES_KEY = 'summitos_favorites';
-const COMPLETED_KEY = 'summitos_completed';
+const MY_ROUTES_KEY = 'summitos_my_routes';
+// Written by previous versions. Read once to migrate, never deleted.
+const LEGACY_FAVORITES_KEY = 'summitos_favorites';
+const LEGACY_COMPLETED_KEY = 'summitos_completed';
 
 function getItem(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -16,20 +20,33 @@ function removeItem(key: string) {
   try { localStorage.removeItem(key); } catch { /* noop */ }
 }
 
+function readJson(key: string): unknown {
+  try { return JSON.parse(getItem(key) ?? 'null'); } catch { return null; }
+}
+
+function loadMyRoutes(): MyRoutes {
+  const stored = readJson(MY_ROUTES_KEY);
+  if (stored) return parseMyRoutes(stored);
+  const migrated = fromLegacyLists(readJson(LEGACY_FAVORITES_KEY), readJson(LEGACY_COMPLETED_KEY));
+  setItem(MY_ROUTES_KEY, JSON.stringify(migrated));
+  return migrated;
+}
+
 interface UserProfileState {
   profile: MountainProfile | null;
   hasProfile: boolean;
   /** Answers from the previous questionnaire that are still valid, used to prefill the form */
   profileDraft: Partial<MountainProfile> | null;
   isLoading: boolean;
-  favoriteRouteIds: string[];
-  completedRouteIds: string[];
+  myRoutes: MyRoutes;
 
   setProfile: (p: MountainProfile) => void;
   clearProfile: () => void;
   loadAll: () => void;
-  toggleFavorite: (routeId: string) => void;
-  toggleCompleted: (routeId: string) => void;
+  /** null removes the route from the list */
+  setRouteStatus: (routeId: string, status: RouteStatus | null) => void;
+  /** YYYY or YYYY-MM, or null when unknown */
+  setCompletedOn: (routeId: string, date: string | null) => void;
 }
 
 export const useUserProfileStore = create<UserProfileState>()((set, get) => ({
@@ -37,13 +54,10 @@ export const useUserProfileStore = create<UserProfileState>()((set, get) => ({
   hasProfile: false,
   profileDraft: null,
   isLoading: true,
-  favoriteRouteIds: [],
-  completedRouteIds: [],
+  myRoutes: {},
 
   loadAll: () => {
     const rawProfile = getItem(PROFILE_KEY);
-    const rawFavorites = getItem(FAVORITES_KEY);
-    const rawCompleted = getItem(COMPLETED_KEY);
     const stored = rawProfile ? (JSON.parse(rawProfile) as Partial<MountainProfile>) : null;
     const profile = stored && isCompleteProfile(stored) ? stored : null;
     const profileDraft = stored && !profile
@@ -54,9 +68,7 @@ export const useUserProfileStore = create<UserProfileState>()((set, get) => ({
           trainingDaysPerWeek: stored.trainingDaysPerWeek,
         }
       : null;
-    const favoriteRouteIds = rawFavorites ? (JSON.parse(rawFavorites) as string[]) : [];
-    const completedRouteIds = rawCompleted ? (JSON.parse(rawCompleted) as string[]) : [];
-    set({ profile, hasProfile: !!profile, profileDraft, favoriteRouteIds, completedRouteIds, isLoading: false });
+    set({ profile, hasProfile: !!profile, profileDraft, myRoutes: loadMyRoutes(), isLoading: false });
   },
 
   setProfile: (p) => {
@@ -69,21 +81,19 @@ export const useUserProfileStore = create<UserProfileState>()((set, get) => ({
     set({ profile: null, hasProfile: false, profileDraft: null });
   },
 
-  toggleFavorite: (routeId) => {
-    const { favoriteRouteIds } = get();
-    const updated = favoriteRouteIds.includes(routeId)
-      ? favoriteRouteIds.filter((id) => id !== routeId)
-      : [...favoriteRouteIds, routeId];
-    setItem(FAVORITES_KEY, JSON.stringify(updated));
-    set({ favoriteRouteIds: updated });
+  setRouteStatus: (routeId, status) => {
+    const { [routeId]: current, ...others } = get().myRoutes;
+    // Re-adding at the end keeps the most recent change first in the lists.
+    const myRoutes = status ? { ...others, [routeId]: { ...current, status } } : others;
+    setItem(MY_ROUTES_KEY, JSON.stringify(myRoutes));
+    set({ myRoutes });
   },
 
-  toggleCompleted: (routeId) => {
-    const { completedRouteIds } = get();
-    const updated = completedRouteIds.includes(routeId)
-      ? completedRouteIds.filter((id) => id !== routeId)
-      : [...completedRouteIds, routeId];
-    setItem(COMPLETED_KEY, JSON.stringify(updated));
-    set({ completedRouteIds: updated });
+  setCompletedOn: (routeId, date) => {
+    const current = get().myRoutes[routeId];
+    if (!current) return;
+    const myRoutes = { ...get().myRoutes, [routeId]: { status: current.status, ...(date ? { completedOn: date } : {}) } };
+    setItem(MY_ROUTES_KEY, JSON.stringify(myRoutes));
+    set({ myRoutes });
   },
 }));

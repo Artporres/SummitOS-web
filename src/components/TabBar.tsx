@@ -2,8 +2,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 const TABS = [
   { path: '/atlas', label: 'ATLAS', icon: 'explore' },
-  { path: '/prep', label: 'PREP', icon: 'architecture' },
-  { path: '/profile', label: 'PROFILE', icon: 'person_pin' },
+  { path: '/my-routes', label: 'MIS RUTAS', icon: 'bookmark' },
+  { path: '/prep', label: 'PREPARACIÓN', icon: 'architecture' },
+  { path: '/profile', label: 'PERFIL', icon: 'person_pin' },
 ] as const;
 
 export function TabBar() {
@@ -52,7 +53,7 @@ const styles: Record<string, React.CSSProperties> = {
     backgroundColor: 'rgba(6,27,14,0.92)',
     backdropFilter: 'blur(24px)',
     WebkitBackdropFilter: 'blur(24px)',
-    padding: '6px 16px',
+    padding: '6px 8px',
     paddingBottom: 'env(safe-area-inset-bottom, 6px)',
     flexShrink: 0,
   },
@@ -62,7 +63,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    padding: '6px 16px',
+    padding: '6px 10px',
     border: 'none',
     background: 'transparent',
     cursor: 'pointer',

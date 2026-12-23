@@ -7,6 +7,7 @@ import { Colors } from '../theme/colors';
 import type { MountainProfile, ReadinessBlock, ReadinessLevel, RouteReadiness, TrekRoute, WeekBlock } from '../types';
 import { findKeyStages, findNextMountain, findPriorities } from '../utils/prepInsights';
 import type { KeyStage, NextMountain } from '../utils/prepInsights';
+import { idsWithStatus } from '../utils/myRoutes';
 import { levelFor } from '../utils/readiness';
 import { AiText, AssistantChat, AssistantIntro } from './PrepAssistant';
 
@@ -27,10 +28,10 @@ interface Props {
 
 /** The app decides every fact on this screen; the assistant only adds explanations next to them. */
 export function RoutePrep({ profile, route, readiness }: Props) {
-  const completedIds = useUserProfileStore((s) => s.completedRouteIds);
+  const myRoutes = useUserProfileStore((s) => s.myRoutes);
   const next = useMemo(
-    () => findNextMountain(profile, route, readiness, completedIds),
-    [profile, route, readiness, completedIds],
+    () => findNextMountain(profile, route, readiness, idsWithStatus(myRoutes, 'completed')),
+    [profile, route, readiness, myRoutes],
   );
   const priorities = useMemo(() => findPriorities(readiness), [readiness]);
   const keyStages = useMemo(() => findKeyStages(profile, route, readiness), [profile, route, readiness]);

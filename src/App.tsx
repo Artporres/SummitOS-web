@@ -5,6 +5,7 @@ import { TabBar } from './components/TabBar';
 import AtlasScreen from './screens/AtlasScreen';
 import TrekBriefScreen from './screens/TrekBriefScreen';
 import StageViewScreen from './screens/StageViewScreen';
+import MyRoutesScreen from './screens/MyRoutesScreen';
 import SummitPrepScreen from './screens/SummitPrepScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import ProfileEditScreen from './screens/ProfileEditScreen';
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="/atlas" element={<AtlasScreen />} />
             <Route path="/route/:routeId" element={<TrekBriefScreen />} />
             <Route path="/route/:routeId/stages" element={<StageViewScreen />} />
+            <Route path="/my-routes" element={<MyRoutesScreen />} />
             <Route path="/prep" element={<SummitPrepScreen />} />
             <Route path="/prep/:routeId" element={<SummitPrepScreen />} />
             <Route path="/profile" element={<ProfileScreen />} />

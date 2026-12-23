@@ -8,10 +8,14 @@ function toNumber(text: string): number {
     : Number(text.replace(',', '.'));
 }
 
-/** Measurements in the text that appear nowhere in the source data */
+const APPROXIMATE = /(?:por encima de|más de|cerca de|casi|unos|unas)\s+(?:los\s+)?$/i;
+
+/** Measurements in the text that appear nowhere in the source data. "Más de 5.000 m" is fine when the data says 5.036. */
 export function findUnknownFigures(text: string, source: string): string[] {
   const known = new Set((source.match(new RegExp(NUMBER, 'g')) ?? []).map(toNumber));
+  const isRounded = (value: number) => [...known].some((k) => k >= 100 && Math.abs(k - value) <= k * 0.02);
   const unknown = [...text.matchAll(FIGURE)]
+    .filter((m) => !(APPROXIMATE.test(text.slice(0, m.index)) && m[2] === undefined && isRounded(toNumber(m[1]))))
     .filter(([, first, second]) => !known.has(toNumber(first)) || (second !== undefined && !known.has(toNumber(second))))
     .map(([figure]) => figure);
   return [...new Set(unknown)];

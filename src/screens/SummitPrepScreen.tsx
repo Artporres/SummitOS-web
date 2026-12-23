@@ -5,18 +5,27 @@ import { Colors, Difficulty } from '../theme/colors';
 import { useUserProfileStore } from '../store/userProfileStore';
 import { RouteNoticeCard } from '../components/RouteNoticeCard';
 import { RoutePrep } from '../components/RoutePrep';
+import { PrepStatusCard } from '../components/PrepStatusCard';
+import type { TrekRoute } from '../types';
+import { routesWithStatus } from '../utils/myRoutes';
 import { searchRoutes } from '../utils/routeSearch';
 import { useReadiness } from '../hooks/useReadiness';
 
 export default function SummitPrepScreen() {
   const { routeId } = useParams<{ routeId?: string }>();
   const navigate = useNavigate();
-  const { profile, hasProfile, profileDraft } = useUserProfileStore();
+  const { profile, hasProfile, profileDraft, myRoutes } = useUserProfileStore();
 
   const [searchQuery, setSearchQuery] = useState('');
   const selectedRoute = routeId ? routes.find((r) => r.id === routeId) ?? null : null;
 
-  const searchResults = useMemo(() => searchRoutes(routes, searchQuery).slice(0, 20), [searchQuery]);
+  // Your own routes first; while searching, one single list with everything.
+  const mine = useMemo(() => [...routesWithStatus(myRoutes, 'planned'), ...routesWithStatus(myRoutes, 'saved')], [myRoutes]);
+  const showMine = searchQuery.trim() === '' && mine.length > 0;
+  const searchResults = useMemo(
+    () => searchRoutes(routes, searchQuery).filter((r) => !showMine || !mine.includes(r)).slice(0, 20),
+    [searchQuery, showMine, mine],
+  );
 
   const evalResult = useReadiness(profile, selectedRoute);
 
@@ -36,32 +45,22 @@ export default function SummitPrepScreen() {
             onChange={(e) => setSearchQuery(e.target.value)}
             style={styles.searchInput}
           />
+          {showMine && (
+            <>
+              <h2 style={styles.listTitle}>Tus rutas</h2>
+              <div style={{ ...styles.routeList, marginBottom: 20 }}>
+                {mine.map((route) => (
+                  <RouteOption key={route.id} route={route} tag={myRoutes[route.id].status === 'planned' ? 'Preparando' : 'Guardada'} />
+                ))}
+              </div>
+              <h2 style={styles.listTitle}>Otras rutas</h2>
+            </>
+          )}
           {searchResults.length === 0 && (
             <p style={styles.note}>No hay rutas que coincidan. Prueba con menos palabras.</p>
           )}
           <div style={styles.routeList}>
-            {searchResults.map((route) => (
-              <button
-                key={route.id}
-                onClick={() => navigate(`/prep/${route.id}`)}
-                style={styles.routeCard}
-              >
-                <div style={{ flex: 1 }}>
-                  <div style={styles.routeName}>{route.name}</div>
-                  <div style={styles.routeMeta}>
-                    {route.country} · {route.region}
-                  </div>
-                  <div style={styles.routeStats}>
-                    <span>{route.totalDistance} km</span>
-                    <span>+{route.elevationGain.toLocaleString()} m</span>
-                    <span style={{ color: Difficulty.color(route.physicalDifficulty) }}>
-                      {Difficulty.label(route.physicalDifficulty)}
-                    </span>
-                  </div>
-                </div>
-                <span className="material-symbols-outlined" style={{ color: Colors.text_secondary, fontSize: 18 }}>chevron_right</span>
-              </button>
-            ))}
+            {searchResults.map((route) => <RouteOption key={route.id} route={route} />)}
           </div>
         </div>
       </div>
@@ -116,9 +115,31 @@ export default function SummitPrepScreen() {
         {selectedRoute.notice && <RouteNoticeCard notice={selectedRoute.notice} />}
 
         <RoutePrep key={selectedRoute.id} profile={profile} route={selectedRoute} readiness={evalResult} />
+        <PrepStatusCard routeId={selectedRoute.id} />
         <div style={{ height: 32 }} />
       </div>
     </div>
+  );
+}
+
+function RouteOption({ route, tag }: { route: TrekRoute; tag?: string }) {
+  const navigate = useNavigate();
+  return (
+    <button onClick={() => navigate(`/prep/${route.id}`)} style={styles.routeCard}>
+      <div style={{ flex: 1 }}>
+        <div style={styles.routeName}>{route.name}</div>
+        <div style={styles.routeMeta}>{route.country} · {route.region}</div>
+        <div style={styles.routeStats}>
+          {tag && <b style={{ color: Colors.text_primary }}>{tag}</b>}
+          <span>{route.totalDistance.toLocaleString('es-ES')} km</span>
+          <span>+{route.elevationGain.toLocaleString('es-ES')} m</span>
+          <span style={{ color: Difficulty.color(route.physicalDifficulty) }}>
+            {Difficulty.label(route.physicalDifficulty)}
+          </span>
+        </div>
+      </div>
+      <span className="material-symbols-outlined" aria-hidden style={{ color: Colors.text_secondary, fontSize: 18 }}>chevron_right</span>
+    </button>
   );
 }
 
@@ -146,6 +167,7 @@ const styles: Record<string, React.CSSProperties> = {
     background: Colors.surface, fontSize: 14,
     color: Colors.text_primary, outline: 'none', marginBottom: 12,
   },
+  listTitle: { fontSize: 16, fontFamily: 'var(--font-display)', fontWeight: 700, color: Colors.text_primary, margin: '4px 0 10px' },
   routeList: { display: 'flex', flexDirection: 'column', gap: 6 },
   routeCard: {
     display: 'flex', alignItems: 'center', gap: 12, padding: 14,
