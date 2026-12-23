@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { routes } from '../data/routes';
 import { Colors, Difficulty } from '../theme/colors';
 import { useUserProfileStore } from '../store/userProfileStore';
+import { isAiAvailable } from '../ai/client';
+import { RouteAdvisor } from '../components/RouteAdvisor';
 import { RouteNoticeCard } from '../components/RouteNoticeCard';
 import { levelFor } from '../utils/readiness';
 import { searchRoutes } from '../utils/routeSearch';
@@ -39,6 +41,12 @@ export default function SummitPrepScreen() {
           <div style={styles.heroSub}>Selecciona una ruta para evaluar tu nivel</div>
         </div>
         <div style={styles.searchSection}>
+          {isAiAvailable && (
+            <>
+              <RouteAdvisor />
+              <SectionTitle>O busca directamente</SectionTitle>
+            </>
+          )}
           <input
             type="text"
             placeholder="Busca por nombre, país, cordillera o paisaje"

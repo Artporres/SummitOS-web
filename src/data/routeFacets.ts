@@ -1,7 +1,7 @@
-export type Landscape = 'lagos' | 'glaciares' | 'costa' | 'desierto' | 'selva' | 'bosque' | 'volcanes' | 'cascadas' | 'cañones' | 'patrimonio';
+import type { Area, Landscape } from '../../supabase/functions/route-advisor/criteria';
 
 /** Mountain areas people search by, which the free-text region does not always name */
-export const routeAreas: Record<string, string[]> = {
+export const routeAreas: Record<Area, string[]> = {
   'Andes': [
     'salkantay',
     'camino-inca',

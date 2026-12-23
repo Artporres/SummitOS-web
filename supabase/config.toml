@@ -1,0 +1,3 @@
+[functions.route-advisor]
+# Callers have no user session; the function checks its own access code.
+verify_jwt = false
