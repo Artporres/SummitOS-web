@@ -76,6 +76,24 @@ export const AUTONOMY_OPTIONS: Options<'autonomy'> = [
   { value: 2, label: 'Por mi cuenta', hint: 'Planifico, leo el parte meteorológico y sé gestionar una emergencia' },
 ];
 
+/** Upper end of each range; the last option has no upper end */
+const GAIN_TOPS = [300, 600, 1000, 1500, Infinity];
+const OUTING_TOPS = [2, 4, 6, 8, Infinity];
+
+/** Route figures are estimates, so only a clear excess counts */
+const EXCESS_MARGIN = 1.1;
+
+const topOf = (options: Option<number>[], tops: number[], value: number) =>
+  tops[options.findIndex((o) => o.value === value)] ?? Infinity;
+
+/** Whether a day's climb is clearly more than the person has ever done */
+export const exceedsGain = (profile: MountainProfile, gainM: number) =>
+  gainM > topOf(GAIN_OPTIONS, GAIN_TOPS, profile.maxDailyGainM) * EXCESS_MARGIN;
+
+/** Whether a day is clearly longer than the person has ever walked */
+export const exceedsHours = (profile: MountainProfile, hours: number) =>
+  hours > topOf(OUTING_OPTIONS, OUTING_TOPS, profile.longestOutingHours) * EXCESS_MARGIN;
+
 export const NUMBER_LIMITS = {
   age: { min: 14, max: 90 },
   weightKg: { min: 35, max: 200 },

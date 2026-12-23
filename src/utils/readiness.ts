@@ -1,9 +1,10 @@
 import {
   MountainProfile, ReadinessBlock, ReadinessItem, ReadinessLevel, RouteReadiness, TrekRoute, WeekBlock,
 } from '../types';
+import { stagesByRoute } from '../data/stages';
 import {
   AUTONOMY_OPTIONS, CONSECUTIVE_OPTIONS, EQUIPMENT_OPTIONS, GAIN_OPTIONS, NAVIGATION_OPTIONS,
-  OUTING_OPTIONS, SLEPT_ALTITUDE_OPTIONS, TERRAIN_OPTIONS, optionLabel,
+  OUTING_OPTIONS, SLEPT_ALTITUDE_OPTIONS, TERRAIN_OPTIONS, exceedsGain, exceedsHours, optionLabel,
 } from './profileQuestions';
 
 const GREEN = 70;
@@ -17,9 +18,21 @@ const meters = (n: number) => `${n.toLocaleString('es-ES')} m`;
 
 // ── What the route demands ──────────────────────────────────────────────────
 
+/** Gain and hours of the hardest day. The daily average only fills in when no stage has the figure. */
+function hardestDay(route: TrekRoute) {
+  const stages = stagesByRoute[route.id] ?? [];
+  const averageGain = route.elevationGain / route.durationDays;
+  const averageHours = route.totalDistance / route.durationDays / 4 + averageGain / 500;
+  return {
+    gain: Math.max(averageGain, ...stages.map((s) => s.elevationGain ?? 0)),
+    hours: stages.length > 0
+      ? Math.max(...stages.map((s) => (s.estimatedHours[0] + s.estimatedHours[1]) / 2))
+      : averageHours,
+  };
+}
+
 export function routeDemands(route: TrekRoute) {
-  const dailyGain = route.elevationGain / route.durationDays;
-  const dailyKm = route.totalDistance / route.durationDays;
+  const hardest = hardestDay(route);
   const { equipment, navigation, remote } = route.requirements;
   const isGlacier = equipment === 2;
 
@@ -27,8 +40,10 @@ export function routeDemands(route: TrekRoute) {
 
   return {
     trainingDays: route.physicalDifficulty,
-    dailyGain: Math.round(dailyGain / 50) * 50,
-    dailyHours: Math.max(2, Math.round(dailyKm / 4 + dailyGain / 500)),
+    hardestGain: hardest.gain,
+    hardestHours: hardest.hours,
+    dailyGain: Math.round(hardest.gain / 50) * 50,
+    dailyHours: Math.max(2, Math.round(hardest.hours)),
     // Fatigue from back-to-back days is already evident by day five.
     consecutiveDays: Math.min(5, route.durationDays),
     terrain: isGlacier ? 3 : route.technicalDifficulty >= 3 ? 2 : route.technicalDifficulty === 2 ? 1 : 0,
@@ -53,6 +68,9 @@ const MAX_OFFSET = 25;
 const ratioScore = (yours: number, required: number) =>
   Math.round(Math.min(1, yours / Math.max(1, required)) * 100);
 
+/** A day clearly beyond anything the person has done never counts as ready */
+const capIf = (exceeds: boolean, score: number) => (exceeds ? Math.min(score, GREEN - 5) : score);
+
 function packScore(ratio: number): number {
   if (ratio <= 0.20) return 100;
   if (ratio <= 0.25) return 75;
@@ -62,16 +80,18 @@ function packScore(ratio: number): number {
 
 function evaluatePhysical(p: MountainProfile, route: TrekRoute, d: Demands): ReadinessBlock {
   const packRatio = p.packWeightKg / p.weightKg;
+  const gainExceeds = exceedsGain(p, d.hardestGain);
+  const hoursExceed = exceedsHours(p, d.hardestHours);
   const items: ReadinessItem[] = [
     {
-      id: 'gain', label: 'Desnivel en un día', score: ratioScore(p.maxDailyGainM, d.dailyGain),
-      yours: optionLabel(GAIN_OPTIONS, p.maxDailyGainM), required: `${meters(d.dailyGain)} de media`,
+      id: 'gain', label: 'Desnivel en un día', score: capIf(gainExceeds, ratioScore(p.maxDailyGainM, d.dailyGain)),
+      yours: optionLabel(GAIN_OPTIONS, p.maxDailyGainM), required: `${meters(d.dailyGain)} en su día más duro`,
       action: `Haz salidas de forma progresiva hasta completar ${meters(d.dailyGain)} de subida en un día.`,
     },
     {
-      id: 'outing', label: 'Salida más larga', score: ratioScore(p.longestOutingHours, d.dailyHours),
-      yours: optionLabel(OUTING_OPTIONS, p.longestOutingHours), required: `Unas ${d.dailyHours} h al día`,
-      action: `Alarga tu salida semanal hasta aguantar ${d.dailyHours} h caminando.`,
+      id: 'outing', label: 'Salida más larga', score: capIf(hoursExceed, ratioScore(p.longestOutingHours, d.dailyHours)),
+      yours: optionLabel(OUTING_OPTIONS, p.longestOutingHours), required: `Unas ${d.dailyHours} h en su día más largo`,
+      action: `Alarga poco a poco tus salidas largas hasta acercarte a ${d.dailyHours} h caminando.`,
     },
     {
       id: 'training', label: 'Actividad semanal', score: ratioScore(p.trainingDaysPerWeek, d.trainingDays),
@@ -97,7 +117,8 @@ function evaluatePhysical(p: MountainProfile, route: TrekRoute, d: Demands): Rea
   const totalWeight = items.reduce((sum, i) => sum + PHYSICAL_WEIGHTS[i.id], 0);
   const average = Math.round(items.reduce((sum, i) => sum + i.score * PHYSICAL_WEIGHTS[i.id], 0) / totalWeight);
   // Strengths offset a weak spot only partially, so one serious gap still shows in the result.
-  const score = Math.min(average, Math.min(...items.map((i) => i.score)) + MAX_OFFSET);
+  const offset = Math.min(average, Math.min(...items.map((i) => i.score)) + MAX_OFFSET);
+  const score = capIf(gainExceeds || hoursExceed, offset);
   return { score, level: levelFor(score), items };
 }
 
@@ -185,18 +206,12 @@ export function evaluateReadiness(profile: MountainProfile, route: TrekRoute): R
   const technical = evaluateTechnical(profile, route, demands);
   const score = Math.min(physical.score, technical.score);
 
-  const actions = [...technical.items, ...physical.items]
-    .filter((i) => i.score < GREEN)
-    .sort((a, b) => a.score - b.score)
-    .map((i) => i.action);
-
   return {
     score,
     level: levelFor(score),
     verdict: buildVerdict(physical, technical),
     physical,
     technical,
-    actions,
     plan: buildPlan(physical.score, route, profile, demands),
   };
 }
@@ -238,7 +253,7 @@ function buildPlan(physicalScore: number, route: TrekRoute, profile: MountainPro
       weekRange: `Semanas ${w2End + 1}-${totalWeeks}`,
       phase: 'Específico',
       fuerza: '2 veces/semana de mantenimiento, con menos volumen',
-      cardio: `1 salida larga de unas ${d.dailyHours} h. El resto, suave o descanso`,
+      cardio: `1 salida larga de unas ${Math.max(2, Math.round(d.dailyHours * 0.8))} h. El resto, suave o descanso`,
       desnivel: `Completa ${gainAt(1)} de subida en un día con el equipaje de la ruta`,
       nota: 'La última semana baja a la mitad el volumen y no estrenes material.',
     },

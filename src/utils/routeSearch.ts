@@ -1,10 +1,10 @@
 import { TrekRoute } from '../types';
 import { routeAreas, routeLandscapes } from '../data/routeFacets';
-import type { Area, Landscape } from '../../supabase/functions/route-advisor/criteria';
+import type { Landscape } from '../data/routeFacets';
 
 export interface RouteFacets {
   countries: string[];
-  areas: Area[];
+  areas: string[];
   /** 1-12, months in the recommended season */
   months: number[];
   landscapes: Landscape[];
@@ -42,7 +42,7 @@ export function parseSeasonMonths(season: string): number[] {
 export function getRouteFacets(route: TrekRoute): RouteFacets {
   return {
     countries: route.country.split(' / '),
-    areas: (Object.keys(routeAreas) as Area[]).filter((area) => routeAreas[area].includes(route.id)),
+    areas: Object.keys(routeAreas).filter((area) => routeAreas[area].includes(route.id)),
     months: parseSeasonMonths(route.bestSeason),
     landscapes: routeLandscapes[route.id] ?? [],
   };

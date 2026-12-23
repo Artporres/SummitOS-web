@@ -118,6 +118,5 @@ export interface RouteReadiness {
   verdict: string;
   physical: ReadinessBlock;
   technical: ReadinessBlock;
-  actions: string[];
   plan: WeekBlock[];
 }
